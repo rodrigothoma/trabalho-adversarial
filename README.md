@@ -16,6 +16,10 @@
 
 ---
 
+> 🛠️ **Trabalho 2 (implementação com agentes):** [`trabalho2/`](trabalho2/) — protótipo funcional desta análise · [divisão de tarefas](trabalho2/TAREFAS.md)
+
+---
+
 > 🎥 **Vídeo de Apresentação:** https://www.youtube.com/watch?v=ChZ1d21_zDU  
 > 📄 **Slides da Apresentação (PDF):** https://drive.google.com/file/d/1EjfK8Uhjp4YEU_AqnSblfvfQnJEQJuIi/view?usp=sharing  
 > 🌐 **Slides Interativos (Reveal.js):** [Branch `slides`](../../tree/slides) *(com motor de simulação visual)*
