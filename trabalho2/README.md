@@ -1,0 +1,189 @@
+<div align="center">
+
+# Flash Sale × Scalper Bots
+### Trabalho 2 — Implementação de um Sistema Adversarial com Agentes
+
+<p align="center">
+  <b>Engenharia de Software Adversarial</b><br>
+  <i>Protótipo funcional do sistema modelado no <a href="../README.md">Trabalho 1</a></i>
+</p>
+
+</div>
+
+> **Pergunta central:** *Como as decisões de um agente influenciam o comportamento do adversário nas rodadas seguintes?*
+
+> 📋 **Divisão do trabalho entre os integrantes:** [TAREFAS.md](TAREFAS.md)  
+> 🎥 **Vídeo:** _(link após a gravação)_
+
+---
+
+## 1. Escopo
+
+Implementamos **uma única interação adversarial** do Trabalho 1: a disputa pelo endpoint de checkout `POST /api/v1/checkout/orders` de uma *flash sale* com estoque limitado. Ela corresponde à ameaça prioritária **A1 — Flood Automatizado no Checkout** (risco 9 no T1 §3.4), com a criação de múltiplas identidades (A2) como caminho de adaptação do atacante.
+
+| Elemento | No protótipo |
+| :--- | :--- |
+| **Agente atacante** | **Scalper**: quer capturar o máximo de unidades para revender com ágio |
+| **Agente defensor** | **Plataforma**: quer distribuir o estoque a clientes legítimos com o mínimo de atrito e custo |
+| **Contexto (não estratégico)** | 300 clientes legítimos por rodada disputando 100 unidades |
+| **Rodada** | uma "onda" da flash sale: as escolhas dos dois agentes são aplicadas ao checkout, que devolve respostas HTTP simuladas |
+| **Ações do Scalper** | `flood_ip_unico`, `proxies_distribuidos`, `navegador_headless`, `identidades_reais`, `desistir` |
+| **Ações da Plataforma** | `fifo`, `rate_limit_ip`, `fila_pow_token`, `sorteio_identidade` (os `DEFENSE_MODE` 0–3 do T1 §4) |
+
+**Fora do escopo:** servidor HTTP real, pagamentos, reserva de carrinho (A3) e qualquer ataque a sistemas reais. O checkout é simulado em processo, o que dá reprodutibilidade (seed) e foco nos agentes.
+
+## 2. Arquitetura dos agentes
+
+```mermaid
+flowchart LR
+    subgraph Agentes
+        S["Agente Scalper<br/>crenças + regras explícitas<br/>(+ Agent Agno opcional)"]
+        P["Agente Plataforma<br/>escore de ameaça + regras explícitas<br/>(+ Agent Agno opcional)"]
+    end
+    O["Orquestrador<br/>ação → resposta → observação → adaptação"]
+    A["Ambiente: checkout simulado<br/>população humanos/bots + pipeline de defesas<br/>estoque sem overselling"]
+    E["Evidências<br/>eventos.jsonl + relatorio.md + gráficos"]
+
+    S -- "tática (DecisaoAtaque)" --> O
+    P -- "modo de defesa (DecisaoDefesa)" --> O
+    O -- "executar_rodada" --> A
+    A -- "ObservacaoAtacante<br/>(só status HTTP, avisos, próprio resultado)" --> S
+    A -- "ObservacaoDefensor<br/>(só telemetria agregada)" --> P
+    O --> E
+```
+
+**Ciclo de cada rodada** (`flashsale/orquestrador.py`):
+
+1. **Ação:** Scalper e Plataforma aplicam as decisões tomadas no fim da rodada anterior. As escolhas são **simultâneas**, como no jogo 2x2 do T1: nenhum lado vê a escolha do outro.
+2. **Resposta:** o ambiente executa o checkout e devolve um status HTTP por requisição (200/202/302/401/403/409/429).
+3. **Observação:** cada lado recebe **somente a sua observação parcial**. O Scalper não vê o modo de defesa e a Plataforma não sabe quem é bot.
+4. **Adaptação:** cada lado decide a próxima rodada **a partir do que observou**.
+
+**Como cada agente decide** (híbrido Agno + regras):
+
+| Modo | Como a decisão é tomada |
+| :--- | :--- |
+| `--modo regras` (padrão) | As regras de decisão explícitas de cada agente decidem: crenças e lucro esperado no Scalper, escore de ameaça na Plataforma. É determinístico por seed e não precisa de chave de API. |
+| `--modo llm` | Cada agente ganha um `Agent` do [Agno](https://docs.agno.com) (modelo Groq), com as instruções e *tools* do próprio agente e `output_schema` estruturado. **A proposta do LLM passa pelos guardrails do agente** (abaixo): se for bloqueada ou a chamada falhar, vale a decisão das regras (`fonte = llm->fallback`). O relatório compara, lado a lado, a proposta do LLM e a recomendação das regras. |
+
+**Mecanismos de controle (guardrails)** — `flashsale/guardrails.py`
+
+Seguimos o princípio das aulas: travas **determinísticas**, implementadas como *hooks* do Agno, em vez de um LLM vigiando outro.
+
+| Guardrail | Hook do Agno | O que barra | Por que importa neste jogo |
+| :--- | :--- | :--- | :--- |
+| **Regras do agente** | `post_hook` → `OutputCheckError` | Propostas do LLM que violam as regras explícitas do agente (`validar`): orçamento, intensidade máxima, saltos de defesa sem evidência… | Impede que o LLM "trapaceie" as restrições econômicas do próprio agente. |
+| **Injeção de prompt** | `pre_hook` (`PromptInjectionGuardrail` do Agno + padrões em português) | Entradas com padrões de *prompt injection* (ex.: "ignore as instruções") | **Canal adversarial real:** o Scalper lê os *avisos públicos* da plataforma, ou seja, texto controlado pelo adversário entra no prompt dele. |
+
+Todo bloqueio fica registrado em `eventos.jsonl` (`bloqueio_guardrail`, `proposta_bloqueada`), aparece no console (⛔) e vai para a tabela "LLM × regras" do relatório. Os guardrails têm testes offline em `tests/test_guardrails.py`.
+
+**Por que não usamos `Team` nem `Workflow` do Agno:** o sistema já é multiagente, mas os agentes são **adversários**, não membros de uma equipe com um líder que divide tarefas. Pôr um "líder" coordenando atacante e defensor contrariaria o próprio problema, já que cada lado decide sozinho e com informação parcial. A coordenação das rodadas é feita por um orquestrador determinístico na aplicação, que cumpre o papel de um *workflow*: a ordem dos passos é fixa e os agentes decidem o conteúdo. As aulas trataram essa interação "externa ao Agno" como uma opção legítima e alertaram contra usar multiagente só por usar. Também não usamos RAG: os agentes não precisam consultar documentos, e o Groq não oferece embeddings.
+
+**Organização do código:**
+
+```
+trabalho2/
+├── flashsale/
+│   ├── contratos.py      # tipos e protocolos compartilhados (o "acordo" entre os módulos)
+│   ├── config.py         # preços, custos das táticas, custos/atrito das defesas
+│   ├── orquestrador.py   # loop de rodadas
+│   ├── llm.py            # integração Agno + Groq (Agent, output_schema, tools, fallback)
+│   ├── guardrails.py     # mecanismos de controle: pre_hook (injeção) e post_hook (regras)
+│   ├── evidencias.py     # eventos.jsonl + saída no console
+│   ├── relatorio.py      # relatorio.md + evolucao.png
+│   ├── __main__.py       # CLI
+│   ├── ambiente/         # checkout, defesas e população
+│   └── agentes/          # scalper.py, plataforma.py e stubs.py
+├── tests/                # contratos, orquestrador e testes de aceite de cada módulo
+└── resultados/           # execuções (a canônica fica em resultados/exemplo/)
+```
+
+## 3. Como executar
+
+Requisitos: [uv](https://docs.astral.sh/uv/). Ele instala o Python 3.12 e as dependências.
+
+```bash
+cd trabalho2
+uv sync
+
+uv run python -m flashsale                       # 5 rodadas, regras explícitas, seed 42
+uv run python -m flashsale --rodadas 8 --seed 7  # outra configuração
+uv run python -m flashsale --experimentos        # contrafactuais + comparacao.md
+uv run pytest -q                                 # testes
+```
+
+**Contrafactuais**, para mostrar que a adaptação depende do adversário:
+
+```bash
+uv run python -m flashsale --defensor-estatico fifo              # plataforma não reage
+uv run python -m flashsale --defensor-estatico sorteio_identidade
+uv run python -m flashsale --atacante-estatico flood_ip_unico    # scalper não reage
+```
+
+**Modo com agentes LLM (Agno + Groq):**
+
+```bash
+cp .env.example .env        # preencha GROQ_API_KEY (gratuita em console.groq.com)
+uv run python -m flashsale --modo llm
+```
+
+No plano gratuito, o Groq limita requisições e tokens por minuto. Por isso o prompt leva só as últimas 3 rodadas, e o Agno tenta de novo, com espera crescente, quando a API recusa a chamada. Se o limite estourar mesmo assim, use `MODELO_LLM=groq:openai/gpt-oss-20b`.
+
+O modelo padrão é `groq:openai/gpt-oss-120b` (no plano gratuito do Groq, os modelos de texto disponíveis são `openai/gpt-oss-120b` e `openai/gpt-oss-20b`; o Llama 3.3 virou Enterprise). Para trocar, use `MODELO_LLM` no `.env`; outros provedores do Agno funcionam no formato `provedor:id`. Para ver as chamadas do Agno em detalhe, use `AGNO_DEBUG=true`.
+
+## 4. Evidências geradas
+
+Cada execução cria `resultados/<data>_<rótulo>/` com:
+
+| Arquivo | Conteúdo |
+| :--- | :--- |
+| `eventos.jsonl` | uma linha por etapa (`acao`, `resposta`, `observacao`, `adaptacao`, `proposta_llm`, `recomendacao_regras`), com justificativas e a origem de cada decisão |
+| `relatorio.md` | a tabela **Ação → Resposta → Observável → Adaptação** por rodada (formato do T1 §3.3), as métricas e a comparação LLM × regras |
+| `evolucao.png` | unidades humanos × bots, índice de justiça, economia do conflito e linha do tempo das escolhas |
+| `resumo.json` | as métricas por rodada |
+
+**Métricas:**
+- **Índice de justiça:** % das unidades vendidas a clientes legítimos.
+- **Atrito:** % de clientes legítimos bloqueados ou que desistiram.
+- **Lucro do Scalper**.
+- **Custo da defesa**.
+
+## 5. Agentes em detalhe
+
+### 5.1 Ambiente e mecânica do checkout
+_(Rodrigo — ver TAREFAS.md §1)_
+
+### 5.2 Agente Scalper
+_(Artur — ver TAREFAS.md §2)_
+
+### 5.3 Agente Plataforma
+_(Gabriel — ver TAREFAS.md §3)_
+
+## 6. Resultados e análise
+
+### 6.1 Execução canônica
+_(Fade — após a integração: tabela por rodada e gráfico de `resultados/exemplo/`)_
+
+### 6.2 Contrafactuais
+_(Fade — `comparacao.md` da bateria `--experimentos`)_
+
+### 6.3 Análise por integrante
+_(cada integrante escreve e assina a sua subseção)_
+
+### 6.4 Resposta à pergunta central
+_(grupo)_
+
+## 7. Limitações, risco residual e melhorias
+_(Gabriel — ver TAREFAS.md §3)_
+
+## 8. Contribuições individuais
+
+| Integrante | Módulo | Arquivos principais |
+| :--- | :--- | :--- |
+| **Fade Hassan Husein Kanaan** | Núcleo: contratos, orquestrador, integração Agno/LLM, evidências, relatório, CLI, testes de contrato | `flashsale/{contratos,config,orquestrador,llm,evidencias,relatorio,__main__,fabrica}.py`, `agentes/stubs.py`, `tests/` |
+| **Rodrigo Thoma da Silva** | Ambiente / checkout | `flashsale/ambiente/` |
+| **Artur Wahlbrink Kraemer** | Agente Scalper | `flashsale/agentes/scalper.py` |
+| **Gabriel Camargo Ortiz** | Agente Plataforma | `flashsale/agentes/plataforma.py` |
+
+## 9. Declaração de uso de IA
+_(Gabriel — atualizar a declaração do T1 para o T2)_

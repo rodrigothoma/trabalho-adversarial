@@ -1,0 +1,23 @@
+[project]
+name = "flashsale-adversarial"
+version = "0.1.0"
+description = "Trabalho 2 — Protótipo adversarial com agentes: Plataforma de Flash Sale × Scalper Bots"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "agno>=3.2",
+    "groq>=0.30",
+    "pydantic>=2.7",
+    "rich>=13.7",
+    "matplotlib>=3.8",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv]
+package = false
