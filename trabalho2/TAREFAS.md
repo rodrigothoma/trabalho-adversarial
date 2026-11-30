@@ -18,7 +18,7 @@ Depois que os três módulos estiverem integrados, todos juntos: `tests/test_ace
 ### Preparar o ambiente
 
 ```bash
-git checkout main && git pull
+git fetch origin && git checkout dev && git pull
 cd trabalho2
 uv sync                                  # instala as dependências (Python 3.12 + Agno + Groq...)
 uv run pytest -q                         # tudo verde; os testes de aceite aparecem como "skipped"
@@ -50,12 +50,14 @@ Para testar o modo LLM (opcional durante o desenvolvimento): `cp .env.example .e
 ### Git
 
 ```bash
-git checkout main && git pull
+git fetch origin && git checkout dev && git pull
 git checkout -b t2-<modulo>              # t2-ambiente | t2-scalper | t2-plataforma
 # ... trabalhe em commits pequenos ...
 git commit -m "feat(ambiente): implementa rate limit por IP com Retry-After"
-git push -u origin t2-<modulo>           # e abra um Pull Request para a main
+git push -u origin t2-<modulo>           # e abra um Pull Request para a dev
 ```
+
+**Fluxo de branches:** `dev` é a branch de integração do T2 (já tem o núcleo). Cada um cria a sua `t2-<modulo>` **a partir da `dev`** e abre o PR **para a `dev`**. Quando tudo estiver integrado e testado, a `dev` vai para a `main` (entrega final).
 
 Use commits pequenos no padrão do T1 (`feat(...)`, `test(...)`, `docs(...)`, `fix(...)`), **com o seu usuário do Git**, porque é assim que a contribuição fica identificável. O PR só entra com `uv run pytest -q` verde.
 
