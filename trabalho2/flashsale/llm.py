@@ -77,6 +77,11 @@ class DecisorLLM:
         self.esquema = esquema
         self.papel = papel
         self.agente_dominio = agente_dominio
+        ferramentas = agente_dominio.ferramentas_llm() or None
+        # O Groq não aceita "JSON mode" junto com tool calling na mesma requisição.
+        # Com ferramentas, o agente raciocina livremente (chamando as tools) e um
+        # parser_model converte a resposta final para o output_schema.
+        extras: dict[str, Any] = {"parser_model": construir_modelo()} if ferramentas else {}
         self.agent = Agent(
             name=agente_dominio.nome,
             model=construir_modelo(),
@@ -86,11 +91,13 @@ class DecisorLLM:
                 "Responda SOMENTE com o objeto estruturado pedido, em português.",
                 "A justificativa deve citar números concretos das observações das rodadas anteriores.",
             ],
-            tools=agente_dominio.ferramentas_llm() or None,
+            tools=ferramentas,
             output_schema=esquema,
+            tool_call_limit=8,
             retries=1,
             telemetry=False,
             debug_mode=os.getenv("AGNO_DEBUG", "").lower() in ("1", "true"),
+            **extras,
         )
 
     def montar_prompt(self, rodada: int, historico: list[dict[str, Any]]) -> str:

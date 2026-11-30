@@ -113,7 +113,7 @@ cp .env.example .env        # preencha GROQ_API_KEY (gratuita em console.groq.co
 uv run python -m flashsale --modo llm
 ```
 
-O modelo padrão é `groq:openai/gpt-oss-120b`. Para trocar, use `MODELO_LLM` no `.env`; outros provedores do Agno funcionam no formato `provedor:id`. Para ver as chamadas do Agno em detalhe, use `AGNO_DEBUG=true`.
+O modelo padrão é `groq:openai/gpt-oss-120b` (no plano gratuito do Groq, os modelos de texto disponíveis são `openai/gpt-oss-120b` e `openai/gpt-oss-20b`; o Llama 3.3 virou Enterprise). Para trocar, use `MODELO_LLM` no `.env`; outros provedores do Agno funcionam no formato `provedor:id`. Para ver as chamadas do Agno em detalhe, use `AGNO_DEBUG=true`.
 
 ## 4. Evidências geradas
 
