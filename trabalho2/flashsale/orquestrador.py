@@ -98,9 +98,12 @@ class Orquestrador:
         resp = self._llm_scalper.propor(rodada, self.historico_scalper)
         self.registro.registrar(rodada, "proposta_llm", "scalper", {
             "proposta": resp.proposta, "erro": resp.erro, "ferramentas_chamadas": resp.ferramentas_chamadas,
+            "bloqueio_guardrail": resp.bloqueio_guardrail, "proposta_bloqueada": resp.proposta_bloqueada,
         })
         if resp.proposta is None:
             return regras.model_copy(update={"fonte": "llm->fallback", "observacao_validacao": resp.erro or ""})
+        # Defesa em profundidade: o post_hook do Agno já aplica validar(); repetimos aqui
+        # para o caso de o LLM ser trocado por outro decisor sem guardrails.
         ok, motivo = self.scalper.validar(resp.proposta)
         if not ok:
             return regras.model_copy(update={"fonte": "llm->fallback", "observacao_validacao": f"proposta do LLM rejeitada: {motivo}"})
@@ -125,6 +128,7 @@ class Orquestrador:
         resp = self._llm_plataforma.propor(rodada, self.historico_plataforma)
         self.registro.registrar(rodada, "proposta_llm", "plataforma", {
             "proposta": resp.proposta, "erro": resp.erro, "ferramentas_chamadas": resp.ferramentas_chamadas,
+            "bloqueio_guardrail": resp.bloqueio_guardrail, "proposta_bloqueada": resp.proposta_bloqueada,
         })
         if resp.proposta is None:
             return regras.model_copy(update={"fonte": "llm->fallback", "observacao_validacao": resp.erro or ""})

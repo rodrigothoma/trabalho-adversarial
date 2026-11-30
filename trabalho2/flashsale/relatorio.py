@@ -160,14 +160,15 @@ def gerar_relatorio(
     propostas = [e for e in eventos if e["etapa"] == "proposta_llm"]
     if propostas:
         add("## Decisões do LLM (Agno) × regras explícitas\n")
-        add("| Rodada decidida | Agente | Proposta do LLM | Recomendação das regras | Erro / ferramentas |")
-        add("| :---: | :--- | :--- | :--- | :--- |")
+        add("| Rodada decidida | Agente | Proposta do LLM | Recomendação das regras | Guardrail / erro | Tools chamadas |")
+        add("| :---: | :--- | :--- | :--- | :--- | :--- |")
         regras = {(e["rodada"], e["agente"]): e["dados"] for e in eventos if e["etapa"] == "recomendacao_regras"}
         for e in propostas:
-            p = e["dados"].get("proposta") or {}
+            p = e["dados"].get("proposta") or e["dados"].get("proposta_bloqueada") or {}
             rg = regras.get((e["rodada"], e["agente"]), {})
-            extra = e["dados"].get("erro") or ", ".join(e["dados"].get("ferramentas_chamadas") or []) or "—"
-            add(f"| {e['rodada']} | {e['agente']} | {p.get('acao', '—')} | {rg.get('acao', '—')} | {extra} |")
+            erro = (e["dados"].get("erro") or "—").replace("|", "/").replace("\n", " ")[:160]
+            tools = ", ".join(e["dados"].get("ferramentas_chamadas") or []) or "—"
+            add(f"| {e['rodada']} | {e['agente']} | {p.get('acao', '—')} | {rg.get('acao', '—')} | {erro} | {tools} |")
         add("")
 
     add("Evidências completas (todas as etapas, em JSON): `eventos.jsonl`.")

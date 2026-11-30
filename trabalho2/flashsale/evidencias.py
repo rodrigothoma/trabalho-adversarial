@@ -87,17 +87,22 @@ class RegistroEvidencias:
         tabela.add_column("Escolha")
         tabela.add_column("Fonte", justify="center")
         tabela.add_column("Justificativa")
+        def texto(d) -> str:
+            if d.observacao_validacao:
+                return f"{d.justificativa}\n[magenta]⛔ controle: {d.observacao_validacao}[/magenta]"
+            return d.justificativa
+
         tabela.add_row(
             "[red]Scalper[/red]",
             f"{ataque.acao.value}\n(intensidade {ataque.intensidade})",
             ataque.fonte,
-            ataque.justificativa,
+            texto(ataque),
         )
         tabela.add_row(
             "[green]Plataforma[/green]",
             f"{defesa.acao.value}" + (f"\n(parâmetro {defesa.parametro})" if defesa.parametro else ""),
             defesa.fonte,
-            defesa.justificativa,
+            texto(defesa),
         )
         self.console.print(tabela)
 

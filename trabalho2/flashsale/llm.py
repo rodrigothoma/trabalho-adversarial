@@ -20,10 +20,13 @@ from typing import Any, Type
 from pydantic import BaseModel
 
 from .evidencias import serializar
+from .guardrails import EstadoGuardrails, GuardrailInjecaoPrompt, guardrail_regras_do_agente
 
 os.environ.setdefault("AGNO_TELEMETRY", "false")
 
 MODELO_PADRAO = "groq:openai/gpt-oss-120b"
+JANELA_HISTORICO = 3
+"""Quantas rodadas anteriores entram no prompt (o plano gratuito do Groq limita tokens/minuto)."""
 
 
 def especificacao_modelo() -> str:
@@ -66,6 +69,9 @@ class RespostaLLM:
     erro: str | None
     texto_bruto: str | None
     ferramentas_chamadas: list[str]
+    bloqueio_guardrail: str | None = None
+    """Preenchido quando um guardrail (entrada ou saída) barrou a execução."""
+    proposta_bloqueada: BaseModel | None = None
 
 
 class DecisorLLM:
@@ -82,6 +88,8 @@ class DecisorLLM:
         # Com ferramentas, o agente raciocina livremente (chamando as tools) e um
         # parser_model converte a resposta final para o output_schema.
         extras: dict[str, Any] = {"parser_model": construir_modelo()} if ferramentas else {}
+        # Mecanismos de controle (guardrails determinísticos via hooks do Agno).
+        self.guardrails = EstadoGuardrails()
         self.agent = Agent(
             name=agente_dominio.nome,
             model=construir_modelo(),
@@ -94,7 +102,11 @@ class DecisorLLM:
             tools=ferramentas,
             output_schema=esquema,
             tool_call_limit=8,
-            retries=1,
+            pre_hooks=[GuardrailInjecaoPrompt(self.guardrails)],
+            post_hooks=[guardrail_regras_do_agente(agente_dominio, esquema, self.guardrails)],
+            retries=2,
+            delay_between_retries=8,
+            exponential_backoff=True,
             telemetry=False,
             debug_mode=os.getenv("AGNO_DEBUG", "").lower() in ("1", "true"),
             **extras,
@@ -102,6 +114,7 @@ class DecisorLLM:
 
     def montar_prompt(self, rodada: int, historico: list[dict[str, Any]]) -> str:
         contexto = serializar(self.agente_dominio.contexto_llm())
+        historico = historico[-JANELA_HISTORICO:]
         return (
             f"Rodada a decidir: {rodada}.\n\n"
             f"Seu estado interno (memória/crenças/restrições):\n{json.dumps(contexto, ensure_ascii=False, indent=2)}\n\n"
@@ -112,6 +125,7 @@ class DecisorLLM:
 
     def propor(self, rodada: int, historico: list[dict[str, Any]]) -> RespostaLLM:
         prompt = self.montar_prompt(rodada, historico)
+        self.guardrails.limpar()
         try:
             saida = self.agent.run(prompt)
         except Exception as exc:  # rede, cota, chave inválida...
@@ -120,7 +134,14 @@ class DecisorLLM:
         ferramentas = [t.tool_name for t in (getattr(saida, "tools", None) or []) if getattr(t, "tool_name", None)]
         conteudo = saida.content
         status = getattr(getattr(saida, "status", None), "value", "")
-        if status == "ERROR":  # o Agno não lança exceção: devolve o erro do provedor no conteúdo
+        if status == "ERROR":  # o Agno não lança exceção: devolve o erro no conteúdo
+            g = self.guardrails
+            if g.bloqueio_entrada:
+                return RespostaLLM(None, f"guardrail de entrada: {g.bloqueio_entrada}", None, ferramentas,
+                                   bloqueio_guardrail=f"entrada: {g.bloqueio_entrada}")
+            if g.bloqueio_saida:
+                return RespostaLLM(None, f"guardrail de saída: {g.bloqueio_saida}", None, ferramentas,
+                                   bloqueio_guardrail=f"saída: {g.bloqueio_saida}", proposta_bloqueada=g.proposta_bloqueada)
             return RespostaLLM(None, f"erro do provedor LLM: {str(conteudo)[:300]}", None, ferramentas)
         if isinstance(conteudo, self.esquema):
             return RespostaLLM(conteudo, None, conteudo.model_dump_json(), ferramentas)
