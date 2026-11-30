@@ -1,0 +1,15 @@
+# Artefatos do Windows/WSL
+*:Zone.Identifier
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Segredos
+.env
+
+# Execuções geradas pelo simulador (a execução canônica fica em trabalho2/resultados/exemplo/)
+trabalho2/resultados/*
+!trabalho2/resultados/exemplo/
