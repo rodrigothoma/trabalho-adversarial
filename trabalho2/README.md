@@ -64,7 +64,20 @@ flowchart LR
 | Modo | Como a decisão é tomada |
 | :--- | :--- |
 | `--modo regras` (padrão) | As regras de decisão explícitas de cada agente decidem: crenças e lucro esperado no Scalper, escore de ameaça na Plataforma. É determinístico por seed e não precisa de chave de API. |
-| `--modo llm` | Cada agente ganha um `Agent` do [Agno](https://docs.agno.com) (modelo Groq), com as instruções e *tools* do próprio agente e `output_schema` estruturado. **A proposta do LLM passa pelas regras de validação do agente**: se for inválida ou a chamada falhar, vale a decisão das regras (`fonte = llm->fallback`). O relatório compara, lado a lado, a proposta do LLM e a recomendação das regras. |
+| `--modo llm` | Cada agente ganha um `Agent` do [Agno](https://docs.agno.com) (modelo Groq), com as instruções e *tools* do próprio agente e `output_schema` estruturado. **A proposta do LLM passa pelos guardrails do agente** (abaixo): se for bloqueada ou a chamada falhar, vale a decisão das regras (`fonte = llm->fallback`). O relatório compara, lado a lado, a proposta do LLM e a recomendação das regras. |
+
+**Mecanismos de controle (guardrails)** — `flashsale/guardrails.py`
+
+Seguimos o princípio das aulas: travas **determinísticas**, implementadas como *hooks* do Agno, em vez de um LLM vigiando outro.
+
+| Guardrail | Hook do Agno | O que barra | Por que importa neste jogo |
+| :--- | :--- | :--- | :--- |
+| **Regras do agente** | `post_hook` → `OutputCheckError` | Propostas do LLM que violam as regras explícitas do agente (`validar`): orçamento, intensidade máxima, saltos de defesa sem evidência… | Impede que o LLM "trapaceie" as restrições econômicas do próprio agente. |
+| **Injeção de prompt** | `pre_hook` (`PromptInjectionGuardrail` do Agno + padrões em português) | Entradas com padrões de *prompt injection* (ex.: "ignore as instruções") | **Canal adversarial real:** o Scalper lê os *avisos públicos* da plataforma, ou seja, texto controlado pelo adversário entra no prompt dele. |
+
+Todo bloqueio fica registrado em `eventos.jsonl` (`bloqueio_guardrail`, `proposta_bloqueada`), aparece no console (⛔) e vai para a tabela "LLM × regras" do relatório. Os guardrails têm testes offline em `tests/test_guardrails.py`.
+
+**Por que não usamos `Team` nem `Workflow` do Agno:** o sistema já é multiagente, mas os agentes são **adversários**, não membros de uma equipe com um líder que divide tarefas. Pôr um "líder" coordenando atacante e defensor contrariaria o próprio problema, já que cada lado decide sozinho e com informação parcial. A coordenação das rodadas é feita por um orquestrador determinístico na aplicação, que cumpre o papel de um *workflow*: a ordem dos passos é fixa e os agentes decidem o conteúdo. As aulas trataram essa interação "externa ao Agno" como uma opção legítima e alertaram contra usar multiagente só por usar. Também não usamos RAG: os agentes não precisam consultar documentos, e o Groq não oferece embeddings.
 
 **Organização do código:**
 
@@ -75,6 +88,7 @@ trabalho2/
 │   ├── config.py         # preços, custos das táticas, custos/atrito das defesas
 │   ├── orquestrador.py   # loop de rodadas
 │   ├── llm.py            # integração Agno + Groq (Agent, output_schema, tools, fallback)
+│   ├── guardrails.py     # mecanismos de controle: pre_hook (injeção) e post_hook (regras)
 │   ├── evidencias.py     # eventos.jsonl + saída no console
 │   ├── relatorio.py      # relatorio.md + evolucao.png
 │   ├── __main__.py       # CLI
@@ -112,6 +126,8 @@ uv run python -m flashsale --atacante-estatico flood_ip_unico    # scalper não 
 cp .env.example .env        # preencha GROQ_API_KEY (gratuita em console.groq.com)
 uv run python -m flashsale --modo llm
 ```
+
+No plano gratuito, o Groq limita requisições e tokens por minuto. Por isso o prompt leva só as últimas 3 rodadas, e o Agno tenta de novo, com espera crescente, quando a API recusa a chamada. Se o limite estourar mesmo assim, use `MODELO_LLM=groq:openai/gpt-oss-20b`.
 
 O modelo padrão é `groq:openai/gpt-oss-120b` (no plano gratuito do Groq, os modelos de texto disponíveis são `openai/gpt-oss-120b` e `openai/gpt-oss-20b`; o Llama 3.3 virou Enterprise). Para trocar, use `MODELO_LLM` no `.env`; outros provedores do Agno funcionam no formato `provedor:id`. Para ver as chamadas do Agno em detalhe, use `AGNO_DEBUG=true`.
 

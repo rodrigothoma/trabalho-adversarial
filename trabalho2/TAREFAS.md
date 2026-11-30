@@ -104,6 +104,7 @@ Use commits pequenos no padrão do T1 (`feat(...)`, `test(...)`, `docs(...)`, `f
 - `ObservacaoAtacante`: **somente as requisições dos bots**, com contagem por status, `retry_after_visto`, `redirecionado_para_fila`, `avisos_publicos`, `unidades_obtidas`, `custo = config.custo_tatica(...)` e `receita = unidades × config.margem_por_unidade`.
 - `ObservacaoDefensor`: telemetria de **todo** o tráfego, **sem usar `eh_bot`**. Inclui concentração do IP mais ativo, contas por IP, fração de datacenter, fração de contas novas, taxa de sucesso no desafio, fração de vendas suspeitas (contas novas, datacenter ou IP compartilhado), `reclamacoes` (ex.: ~30% dos humanos que não compraram, com ruído) e `custo_operacional` do modo.
 - `amostra_atendimentos`: umas 5–10 requisições/respostas de exemplo (aparecem nas evidências).
+- Os `avisos_publicos` entram no prompt do LLM do Scalper, que é texto do defensor dentro do prompt do atacante. Há um guardrail de entrada contra *prompt injection* nesse canal, então mantenha os avisos curtos e factuais (ex.: "venda por sorteio entre inscritos").
 
 **Critérios de aceite:** `tests/test_aceite_ambiente.py`. Entre eles: FIFO deixa o flood dominar; o rate limit barra o flood com 429 mas não segura proxies; a fila barra scripts sem JS; headless passa pela fila; o sorteio neutraliza headless; identidades reais ainda obtêm algo (risco residual); e a telemetria distingue flood de proxies.
 
@@ -137,7 +138,7 @@ Use commits pequenos no padrão do T1 (`feat(...)`, `test(...)`, `docs(...)`, `f
 4. **Lucro esperado:** `crença(t) × config.margem_por_unidade − config.custo_tatica(t, intensidade)`.
 5. **Escolha:** a tática de maior lucro esperado dentro de `config.orcamento_scalper_por_rodada`. Se o maior lucro esperado for ≤ 0, escolha **`DESISTIR`**: é a decisão econômica do T1 §8.
 6. **Reavaliação (opcional, recomendado):** se a defesa relaxar, o Scalper deve conseguir perceber. Por exemplo: depois de K rodadas com uma hipótese sem nova confirmação, testar de novo uma tática barata. Use `random.Random(config.seed)` se houver sorteio.
-7. **`validar(proposta)`:** rejeita propostas acima do orçamento ou da `intensidade_maxima`. É o que impede o LLM de "trapacear" as regras.
+7. **`validar(proposta)`:** rejeita propostas acima do orçamento ou da `intensidade_maxima`. Ele vira automaticamente o **guardrail de saída** (`post_hook`) do Agent Agno do Scalper (ver `flashsale/guardrails.py`). É o que impede o LLM de "trapacear" as regras. Explique no README quais regras você colocou aqui.
 8. **`instrucoes_llm()`:** o system prompt do Agent Agno do Scalper, com o objetivo, as táticas e seus custos, o significado de cada sinal e as restrições.
 9. **`ferramentas_llm()`:** inclui `estimar_lucro(tatica: str) -> dict`, com crença, custo e lucro esperado, e **docstring** (o Agno usa a docstring como descrição da tool). Você pode criar outras.
 10. **`contexto_llm()`:** crenças atuais, hipóteses ativas e orçamento, para o prompt.
@@ -178,7 +179,7 @@ Use commits pequenos no padrão do T1 (`feat(...)`, `test(...)`, `docs(...)`, `f
    - **Ameaça contida → manter.**
    - **Sem ameaça por 2 rodadas seguidas → reduzir um nível** (menos atrito e custo).
 4. **Objetivo para justificar:** `utilidade = justiça_estimada − λ·atrito_estimado − custo_normalizado`, com λ = `config.peso_atrito`. A justiça estimada vem de `1 − fracao_vendas_suspeitas`, e o atrito, das reclamações.
-5. **`validar(proposta)`:** por exemplo, não pular direto de FIFO para sorteio sem evidência, ou não relaxar no meio de uma ameaça ativa. Explique as regras escolhidas.
+5. **`validar(proposta)`:** por exemplo, não pular direto de FIFO para sorteio sem evidência, ou não relaxar no meio de uma ameaça ativa. Ele vira automaticamente o **guardrail de saída** (`post_hook`) do Agent Agno da Plataforma. Explique as regras escolhidas.
 6. **`instrucoes_llm()`, `ferramentas_llm()`** (inclui `avaliar_ameaca() -> dict`, com escore, componentes e recomendação, e **docstring**) e **`contexto_llm()`**.
 
 **Critérios de aceite:** `tests/test_aceite_plataforma.py`. Entre eles: começa em FIFO; escala diante de flood; vai além do rate limit quando o tráfego se distribui; mantém a defesa que funciona; relaxa quando a ameaça some; expõe `avaliar_ameaca`.
@@ -202,6 +203,7 @@ Use commits pequenos no padrão do T1 (`feat(...)`, `test(...)`, `docs(...)`, `f
 - contratos, configuração e stubs;
 - orquestrador do ciclo ação → resposta → observação → adaptação;
 - integração com o Agno (um `Agent` por lado, Groq, `output_schema`, tools, validação pelas regras e fallback);
+- mecanismos de controle (`flashsale/guardrails.py`): guardrail de saída (`post_hook`) que aplica o `validar` de cada agente e guardrail de entrada (`pre_hook`) contra injeção de prompt pelos avisos públicos;
 - registro de evidências (`eventos.jsonl`), relatório Markdown com gráficos e CLI com contrafactuais (`--defensor-estatico`, `--atacante-estatico`, `--experimentos`);
 - testes de contrato e de aceite.
 
