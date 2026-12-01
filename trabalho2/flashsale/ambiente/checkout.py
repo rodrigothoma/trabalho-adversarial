@@ -34,11 +34,18 @@ class AmbienteFlashSale:
         cfg = self.config
         perfil = cfg.perfis_defesa[defesa.acao]
 
-        humanos_gerados = gerar_humanos(cfg.humanos_por_rodada, rodada, self.rng)
+        # Os clientes legítimos usam um gerador próprio por rodada (seed + rodada),
+        # independente do self.rng: assim a população da rodada N é a mesma
+        # qualquer que tenha sido a tática do Scalper nas rodadas anteriores, e os
+        # contrafactuais (--defensor-estatico/--atacante-estatico) comparam as
+        # mesmas pessoas. A desistência usa o mesmo gerador, então um cliente que
+        # desiste num modo com pouco atrito também desiste num modo com mais atrito.
+        rng_humanos = random.Random(f"{cfg.seed}-humanos-{rodada}")
+        humanos_gerados = gerar_humanos(cfg.humanos_por_rodada, rodada, rng_humanos)
         humanos_ativos = []
         humanos_desistentes = 0
         for req in humanos_gerados:
-            if self.rng.random() < perfil.prob_desistencia_humano:
+            if rng_humanos.random() < perfil.prob_desistencia_humano:
                 humanos_desistentes += 1
             else:
                 humanos_ativos.append(req)
