@@ -151,7 +151,27 @@ Cada execução cria `resultados/<data>_<rótulo>/` com:
 ## 5. Agentes em detalhe
 
 ### 5.1 Ambiente e mecânica do checkout
-_(Rodrigo — ver TAREFAS.md §1)_
+_(Rodrigo — `flashsale/ambiente/`)_
+
+O ambiente simula o endpoint `POST /api/v1/checkout/orders` em três camadas: geração de tráfego (`populacao.py`), pipeline de defesas (`defesas.py`) e consolidação do checkout (`checkout.py`). A eficácia de cada combinação ataque × defesa emerge das propriedades das requisições e das regras do pipeline, sem tabelas pré-calculadas.
+
+**População gerada por rodada (`populacao.py`):**
+
+| Origem | Rede / IP | Conta e CPF | Chegada (ms) | JS / PoW | 2FA |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| Clientes legítimos (300) | Residencial único (~10% em CGNAT móvel) | 1 por CPF; ~10% contas novas (< 7 dias) | 2000–5000 | ✔ (~90%) | ~95% |
+| `flood_ip_unico` | 1 IP de datacenter (`45.10.0.1`) | Reutiliza ~20 contas novas | 5–300 | ✘ (0%) | ✘ |
+| `proxies_distribuidos` | IPs residenciais distintos | Contas novas (0–3 dias), 1 por proxy | 10–500 | ✘ (0%) | ✘ |
+| `navegador_headless` | IPs residenciais distintos | Contas novas (0–5 dias) | 300–1500 | ✔ (~85%) | ✘ |
+| `identidades_reais` | Residencial/móvel distintos | Contas antigas de terceiros (100–1500 dias) | 1500–4000 | ✔ (~90%) | ✔ |
+
+**Modos de defesa e respostas HTTP (`defesas.py`):**
+- **`fifo`:** ordena por `chegada_ms` e vende até esgotar o estoque (`200` / `409`). Explora a quebra do pressuposto de **latência justa** (T1 §3.1): bots chegam em 5–300 ms enquanto humanos levam 2000–5000 ms.
+- **`rate_limit_ip`:** conta requisições por IP e devolve `429` com `Retry-After` acima do limite (padrão 5). Contém o flood de IP único, mas gera falsos positivos em humanos atrás de CGNAT móvel e é contornado por `proxies_distribuidos`.
+- **`fila_pow_token`:** redireciona quem não executa JS para a sala de espera (`302`), exige desafio PoW (`403` se falhar) e atribui posição aleatória na fila aos aprovados, anulando a vantagem de velocidade de rede. Scripts sem JS caem na fila; navegadores *headless* passam pelo desafio.
+- **`sorteio_identidade`:** aplica janela de inscrição com 1 unidade por CPF (`403` em duplicatas), exige 2FA (`401` sem 2FA) e sorteia o estoque sem reposição com peso reduzido (`0,2`) para contas novas (< 7 dias), devolvendo `200` aos contemplados e `202` aos demais. Anuncia as regras em `avisos_publicos` e neutraliza *headless*, mas `identidades_reais` ainda furam o filtro por atenderem aos requisitos legítimos (quebra do pressuposto de **identidade única** do T1 §3.1 — risco residual).
+
+**Observabilidade parcial (`checkout.py`):** antes do pipeline, humanos desistem conforme o atrito do modo (`prob_desistencia_humano`). Ao final, o Scalper recebe apenas as respostas dos próprios bots e os avisos públicos (`ObservacaoAtacante`), enquanto a Plataforma recebe apenas telemetria agregada de todo o tráfego (`ObservacaoDefensor`), sem acesso a `eh_bot`.
 
 ### 5.2 Agente Scalper
 _(Artur — ver TAREFAS.md §2)_
