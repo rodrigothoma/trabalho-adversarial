@@ -113,14 +113,11 @@ def aplicar_fila_pow_token(
 
     habilitados.sort(key=lambda item: item[0])
     restante = estoque
-    esgotou_em: float | None = None
 
     for _, r in habilitados:
         if restante > 0:
             restante -= 1
             resp = RespostaHTTP(200, "pedido confirmado na fila")
-            if restante == 0:
-                esgotou_em = r.chegada_ms
         else:
             resp = RespostaHTTP(409, "estoque esgotado")
         atendimentos.append(Atendimento(r, resp))
@@ -128,7 +125,9 @@ def aplicar_fila_pow_token(
     taxa_desafio = resolvidos / len(reqs) if reqs else 0.0
     return ResultadoDefesa(
         atendimentos=atendimentos,
-        tempo_esgotamento_ms=esgotou_em,
+        # A posição na fila é sorteada e não depende de chegada_ms, então a
+        # chegada do último comprador não diz quando o estoque acabou.
+        tempo_esgotamento_ms=None,
         avisos_publicos=["sala de espera ativa com verificacao PoW"],
         taxa_sucesso_desafio=taxa_desafio,
     )
@@ -163,20 +162,19 @@ def aplicar_sorteio_identidade(
         elegiveis.append((chave_sorteio, r))
 
     elegiveis.sort(key=lambda item: item[0], reverse=True)
-    esgotou_em: float | None = None
 
     for idx, (_, r) in enumerate(elegiveis):
         if idx < estoque:
             resp = RespostaHTTP(200, "contemplado no sorteio")
-            if idx == estoque - 1:
-                esgotou_em = r.chegada_ms
         else:
             resp = RespostaHTTP(202, "inscrito no sorteio, nao contemplado")
         atendimentos.append(Atendimento(r, resp))
 
     return ResultadoDefesa(
         atendimentos=atendimentos,
-        tempo_esgotamento_ms=esgotou_em,
+        # Não há corrida no sorteio: o resultado sai depois que a janela de
+        # inscrição fecha, então não existe "tempo até esgotar".
+        tempo_esgotamento_ms=None,
         avisos_publicos=[
             "venda por sorteio entre inscritos",
             "2FA obrigatorio",
