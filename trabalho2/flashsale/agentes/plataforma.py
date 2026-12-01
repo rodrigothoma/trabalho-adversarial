@@ -9,7 +9,7 @@ from ..config import ConfigSimulacao
 from ..contratos import DecisaoDefesa, ModoDefesa, ObservacaoDefensor, PropostaDefesa
 
 _MODOS = tuple(ModoDefesa)
-_LIMIAR_VENDAS_SUSPEITAS = 0.20
+_LIMIAR_VENDAS_SUSPEITAS = 0.35
 _LIMIAR_INTERVENCOES = 0.15
 _LIMIAR_CONCENTRACAO = 0.10
 _LIMIAR_DATACENTER = 0.20

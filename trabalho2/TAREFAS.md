@@ -197,21 +197,12 @@ Use commits pequenos no padrão do T1 (`feat(...)`, `test(...)`, `docs(...)`, `f
 - Por que relaxar também é uma decisão racional.
 - Onde surge a corrida armamentista nos resultados.
 
-### Progresso verificado da Plataforma
+### Pendências de integração da Plataforma
 
-- Agente implementado com escore de ameaça, classificação em três estados,
-  adaptação por telemetria, validação de propostas e interface com o LLM.
-  As seções 5.3, 7 e 9 do README foram atualizadas.
-- `uv run pytest -q tests/test_aceite_plataforma.py tests/test_contratos.py`
-  passou com **62 testes**, incluindo os **seis aceites da Plataforma**
-  executados integralmente.
-- Alterações locais na `t2-plataforma`, aguardando revisão de Gabriel antes do
-  commit. A branch `gabriel` foi preservada. O PR previsto é de
-  `t2-plataforma` para `dev` e ainda precisa ser aberto.
-- O checkout do Rodrigo e o Scalper do Artur ainda são stubs nesta branch.
-  O checkout tem implementação na branch separada `t2-ambiente`. O aceite
-  integrado, a análise assinada da seção 6.3 e os resultados da demonstração
-  dependem da integração dos dois módulos.
+O checkout do Rodrigo e o Scalper do Artur ainda são stubs nesta branch.
+O checkout tem implementação na branch `t2-ambiente`. O aceite integrado,
+a análise assinada da seção 6.3 e os resultados da demonstração dependem
+da integração dos dois módulos.
 
 ### Pontos da fala de Gabriel
 

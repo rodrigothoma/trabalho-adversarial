@@ -180,19 +180,27 @@ tráfego resumem os sinais para inspeção. A política classifica a ameaça pel
 limiares das vendas suspeitas e das intervenções, com prioridade para a fração
 de vendas suspeitas. O perfil do tráfego ajuda a escolher o modo ao escalar.
 
-- **Ameaça ativa.** A partir de 20% de vendas suspeitas, a Plataforma sobe pelo
+- **Ameaça ativa.** A partir de 35% de vendas suspeitas, a Plataforma sobe pelo
   menos um nível, até o sorteio. Tráfego concentrado (IP mais ativo com pelo
   menos 10% ou datacenter com pelo menos 20%) recebe rate limit se o modo
   aplicado for FIFO. Com concentração abaixo desses limiares e pelo menos
   25% de contas novas, pode passar direto de FIFO para a fila. Na fila,
   uma ameaça ativa sempre leva ao sorteio. Sucesso no desafio a partir de 50%
   reforça apenas a hipótese registrada de que o tráfego suspeito está passando.
-- **Ameaça contida.** Abaixo de 20% de vendas suspeitas, mantém o modo se as
+- **Ameaça contida.** Abaixo de 35% de vendas suspeitas, mantém o modo se as
   intervenções chegarem a 15% das requisições.
 - **Sem ameaça.** Nos demais casos, reduz um nível após duas observações
   normais consecutivas sob o mesmo modo. Uma ameaça ou mudança de modo reinicia
   a contagem. Em FIFO, poucas vendas suspeitas mantêm o checkout direto,
   mesmo quando o perfil do tráfego eleva o escore.
+
+O limiar de 35% foi calibrado acima da taxa observada no cenário legítimo
+deste simulador. No checkout do PR #2 (`4d47630`), contas novas e IPs
+compartilhados podem marcar vendas legítimas como suspeitas. Sem bots
+(`DESISTIR`, intensidade zero), com a configuração padrão de demanda e as
+seeds de 0 a 99, a primeira rodada teve média de 18,80% e máximo de 26%.
+Ao longo de oito rodadas por seed, a média foi de 19,11% e o máximo foi de
+31% (seed 99, rodada 3). A Plataforma manteve FIFO nas 800 rodadas.
 
 A justificativa estima a utilidade observada como
 `justiça − peso_atrito × atrito − custo_normalizado`. A justiça estimada é o
@@ -209,9 +217,11 @@ refletir frustração com o estoque esgotado.
 
 O LLM recebe a telemetria, a contagem de observações normais e os perfis
 configurados. A ferramenta `avaliar_ameaca()` expõe o escore, seus componentes,
-o subtotal do perfil de tráfego, o estado e o modo recomendado. O guardrail
-de saída exige esse modo e aceita o
-parâmetro padrão ou zero para delegar ao padrão.
+o subtotal do perfil de tráfego, o estado e o modo recomendado. No guardrail
+de saída, `validar()` só aceita o modo recomendado pelas regras, com o
+parâmetro padrão ou zero para delegar ao padrão. Uma proposta de outro modo é
+rejeitada e pode aparecer no relatório. A decisão aplicada no fallback segue
+as regras.
 
 ## 6. Resultados e análise
 
@@ -246,6 +256,11 @@ da multiplicação de contas descrita em A2. Ainda há risco quando várias
 identidades reais distintas passam pelas verificações. O modo mais restritivo
 também pode aumentar falsos positivos e desistências. [T1, §3.4.4 — Risco Residual](../README.md#risco-residual)
 
+Sob tráfego intenso, o denominador de `reclamacoes / total_requisicoes`
+pode diluir o atrito estimado pela Plataforma. Bots também podem operar fora
+de datacenters, de modo que contar requisições desse recorte não equivale a
+contar clientes legítimos.
+
 Uma próxima etapa é repetir a execução integrada por mais rodadas, com várias
 sementes e perfis de demanda, e comparar justiça, atrito e custo com os modos
 fixos. Uma API de teste permitiria medir latência, disponibilidade e abandono
@@ -267,6 +282,6 @@ Gabriel Camargo Ortiz usou o **Codex CLI** para implementar e revisar o Agente
 Plataforma, atualizar a documentação, organizar os pontos da fala e executar
 os testes de aceite e de contrato. A verificação incluiu a conferência do
 código com `TAREFAS.md` e com os contratos, além da leitura do relatório do
-pytest. O diff está disponível para revisão de Gabriel antes do commit.
+pytest.
 Esta declaração segue a estrutura de atividades e verificação do T1 e
 registra o uso confirmado nesta contribuição ao T2. [T1 — Declaração sobre Uso de IA Generativa](../README.md#6-declaração-sobre-uso-de-ia-generativa)
