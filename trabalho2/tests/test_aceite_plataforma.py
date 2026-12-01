@@ -31,6 +31,19 @@ def test_comeca_sem_friccao(config):
     assert nova(config).decidir_por_regras().acao == M.FIFO
 
 
+def test_mantem_fifo_com_vendas_suspeitas_em_trafego_legitimo(config):
+    p = nova(config)
+    p.observar(obs_defensor(
+        ips_distintos=270,
+        concentracao_top_ip=3 / 300,
+        contas_por_ip_max=3,
+        fracao_contas_novas=0.10,
+        fracao_vendas_suspeitas=0.28,
+        reclamacoes=60,
+    ))
+    assert p.decidir_por_regras().acao == M.FIFO
+
+
 def test_escala_diante_de_flood_concentrado(config):
     p = nova(config)
     p.observar(obs_defensor(**FLOOD))

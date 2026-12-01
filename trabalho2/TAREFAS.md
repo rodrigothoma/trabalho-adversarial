@@ -197,6 +197,29 @@ Use commits pequenos no padrão do T1 (`feat(...)`, `test(...)`, `docs(...)`, `f
 - Por que relaxar também é uma decisão racional.
 - Onde surge a corrida armamentista nos resultados.
 
+### Pendências de integração da Plataforma
+
+O checkout do Rodrigo e o Scalper do Artur ainda são stubs nesta branch.
+O checkout tem implementação na branch `t2-ambiente`. O aceite integrado,
+a análise assinada da seção 6.3 e os resultados da demonstração dependem
+da integração dos dois módulos.
+
+### Pontos da fala de Gabriel
+
+1. Mostrar por que a Plataforma começa em FIFO e quais sinais agregados ela
+   consegue ver. Explicar como vendas suspeitas, concentração e intervenções
+   distinguem ameaça ativa, ameaça contida e demanda normal.
+2. Explicar a passagem para limite por IP diante de tráfego concentrado e para
+   fila diante de tráfego distribuído com contas novas. Na fila, 403 sinaliza
+   falha no desafio ou token. No sorteio, sinaliza inscrição duplicada.
+3. Explicar por que manter uma defesa eficaz e por que reduzir um nível
+   após duas observações normais. Relacionar a proteção do estoque ao custo
+   operacional e ao atrito de quem é bloqueado ou desiste. Distinguir as
+   reclamações por requisição usadas pelo agente do atrito medido no relatório.
+4. Na demonstração integrada, apontar uma troca de defesa e a reação seguinte
+   do Scalper, se observada. Comparar justiça, atrito e custo com o cenário de
+   defesa fixa, usando os valores obtidos na execução.
+
 ---
 
 ## 4. Fade — Núcleo e integração

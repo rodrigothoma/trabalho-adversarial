@@ -177,7 +177,71 @@ O ambiente simula o endpoint `POST /api/v1/checkout/orders` em três camadas: ge
 _(Artur — ver TAREFAS.md §2)_
 
 ### 5.3 Agente Plataforma
-_(Gabriel — ver TAREFAS.md §3)_
+
+A Plataforma usa a telemetria agregada de `ObservacaoDefensor` e começa em FIFO.
+O escore de ameaça é uma soma ponderada de seis componentes entre 0 e 1.
+
+| Componente | Peso |
+| --- | ---: |
+| Fração de requisições do IP mais ativo | 15% |
+| Fração de requisições de datacenter | 15% |
+| Fração de requisições de contas novas | 15% |
+| Compartilhamento por IP, de 0 para uma conta até 1 para dez ou mais | 10% |
+| Fração de vendas suspeitas, zero quando não há vendas | 30% |
+| Fração de respostas que indicam intervenção do modo aplicado | 15% |
+
+A fração de intervenções usa o total de requisições como denominador. O
+rate limit conta HTTP 429. A fila conta HTTP 302 (redirecionamento) e 403
+(falha de desafio ou token). O sorteio conta HTTP 401 (falha de 2FA) e
+403 (inscrição duplicada).
+
+O escore total e o subtotal ponderado dos quatro componentes de perfil do
+tráfego resumem os sinais para inspeção. A política classifica a ameaça pelos
+limiares das vendas suspeitas e das intervenções, com prioridade para a fração
+de vendas suspeitas. O perfil do tráfego ajuda a escolher o modo ao escalar.
+
+- **Ameaça ativa.** A partir de 35% de vendas suspeitas, a Plataforma sobe pelo
+  menos um nível, até o sorteio. Tráfego concentrado (IP mais ativo com pelo
+  menos 10% ou datacenter com pelo menos 20%) recebe rate limit se o modo
+  aplicado for FIFO. Com concentração abaixo desses limiares e pelo menos
+  25% de contas novas, pode passar direto de FIFO para a fila. Na fila,
+  uma ameaça ativa sempre leva ao sorteio. Sucesso no desafio a partir de 50%
+  reforça apenas a hipótese registrada de que o tráfego suspeito está passando.
+- **Ameaça contida.** Abaixo de 35% de vendas suspeitas, mantém o modo se as
+  intervenções chegarem a 15% das requisições.
+- **Sem ameaça.** Nos demais casos, reduz um nível após duas observações
+  normais consecutivas sob o mesmo modo. Uma ameaça ou mudança de modo reinicia
+  a contagem. Em FIFO, poucas vendas suspeitas mantêm o checkout direto,
+  mesmo quando o perfil do tráfego eleva o escore.
+
+O limiar de 35% foi calibrado acima da taxa observada no cenário legítimo
+deste simulador. No checkout do PR #2 (`4d47630`), contas novas e IPs
+compartilhados podem marcar vendas legítimas como suspeitas. Sem bots
+(`DESISTIR`, intensidade zero), com a configuração padrão de demanda e as
+seeds de 0 a 99, a primeira rodada teve média de 18,80% e máximo de 26%.
+Ao longo de oito rodadas por seed, a média foi de 19,11% e o máximo foi de
+31% (seed 99, rodada 3). A Plataforma manteve FIFO nas 800 rodadas.
+
+A justificativa estima a utilidade observada como
+`justiça − peso_atrito × atrito − custo_normalizado`. A justiça estimada é o
+complemento da fração de vendas suspeitas, o atrito estimado é a razão entre
+reclamações e requisições e o custo observado é normalizado pelo maior custo
+de defesa configurado. A decisão também informa o custo configurado e a
+desistência prevista para o modo recomendado, para explicitar o que se ganha
+em proteção e o que se paga em atrito e custo.
+
+No relatório, o atrito é a soma de participantes humanos bloqueados e desistentes
+dividida pelo total de humanos participantes. O simulador dispõe desses rótulos
+para medir o resultado. A Plataforma vê reclamações agregadas, que também podem
+refletir frustração com o estoque esgotado.
+
+O LLM recebe a telemetria, a contagem de observações normais e os perfis
+configurados. A ferramenta `avaliar_ameaca()` expõe o escore, seus componentes,
+o subtotal do perfil de tráfego, o estado e o modo recomendado. No guardrail
+de saída, `validar()` só aceita o modo recomendado pelas regras, com o
+parâmetro padrão ou zero para delegar ao padrão. Uma proposta de outro modo é
+rejeitada e pode aparecer no relatório. A decisão aplicada no fallback segue
+as regras.
 
 ## 6. Resultados e análise
 
@@ -190,11 +254,38 @@ _(Fade — `comparacao.md` da bateria `--experimentos`)_
 ### 6.3 Análise por integrante
 _(cada integrante escreve e assina a sua subseção)_
 
+_Plataforma (Gabriel Camargo Ortiz) — análise pendente da execução com o checkout e o Scalper integrados._
+
 ### 6.4 Resposta à pergunta central
 _(grupo)_
 
 ## 7. Limitações, risco residual e melhorias
-_(Gabriel — ver TAREFAS.md §3)_
+
+O checkout simula a alocação de estoque por rodada e representa fila, desafios
+e 2FA por regras e probabilidades configuradas. Os custos operacionais e as
+taxas de desistência são ilustrativos. A disponibilidade da API sob carga, a
+latência real, o serviço de contas e a retenção de carrinho ficam fora desse
+recorte. A situação A3 da análise do T1, em que reservas sem pagamento retêm
+estoque, exige um cenário próprio. [T1, §3.4 — Ameaças e Riscos](../README.md#34-ameaças-e-riscos)
+
+A defesa reduz a vantagem da velocidade explorada em A1, mas a telemetria
+agregada confunde demanda legítima com padrões suspeitos. Um IP compartilhado
+pode agrupar clientes legítimos, enquanto contas antigas e tráfego residencial
+podem parecer normais. O limite de uma unidade por CPF e o 2FA reduzem o efeito
+da multiplicação de contas descrita em A2. Ainda há risco quando várias
+identidades reais distintas passam pelas verificações. O modo mais restritivo
+também pode aumentar falsos positivos e desistências. [T1, §3.4.4 — Risco Residual](../README.md#risco-residual)
+
+Sob tráfego intenso, o denominador de `reclamacoes / total_requisicoes`
+pode diluir o atrito estimado pela Plataforma. Bots também podem operar fora
+de datacenters, de modo que contar requisições desse recorte não equivale a
+contar clientes legítimos.
+
+Uma próxima etapa é repetir a execução integrada por mais rodadas, com várias
+sementes e perfis de demanda, e comparar justiça, atrito e custo com os modos
+fixos. Uma API de teste permitiria medir latência, disponibilidade e abandono
+sob carga. Com mais dados, a política de limiares serviria de referência para
+avaliar aprendizado por reforço usando essas mesmas métricas.
 
 ## 8. Contribuições individuais
 
@@ -206,4 +297,11 @@ _(Gabriel — ver TAREFAS.md §3)_
 | **Gabriel Camargo Ortiz** | Agente Plataforma | `flashsale/agentes/plataforma.py` |
 
 ## 9. Declaração de uso de IA
-_(Gabriel — atualizar a declaração do T1 para o T2)_
+
+Gabriel Camargo Ortiz usou o **Codex CLI** para implementar e revisar o Agente
+Plataforma, atualizar a documentação, organizar os pontos da fala e executar
+os testes de aceite e de contrato. A verificação incluiu a conferência do
+código com `TAREFAS.md` e com os contratos, além da leitura do relatório do
+pytest.
+Esta declaração segue a estrutura de atividades e verificação do T1 e
+registra o uso confirmado nesta contribuição ao T2. [T1 — Declaração sobre Uso de IA Generativa](../README.md#6-declaração-sobre-uso-de-ia-generativa)
