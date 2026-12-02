@@ -174,7 +174,47 @@ O ambiente simula o endpoint `POST /api/v1/checkout/orders` em três camadas: ge
 **Observabilidade parcial (`checkout.py`):** antes do pipeline, humanos desistem conforme o atrito do modo (`prob_desistencia_humano`). Ao final, o Scalper recebe apenas as respostas dos próprios bots e os avisos públicos (`ObservacaoAtacante`), enquanto a Plataforma recebe apenas telemetria agregada de todo o tráfego (`ObservacaoDefensor`), sem acesso a `eh_bot`.
 
 ### 5.2 Agente Scalper
-_(Artur — ver TAREFAS.md §2)_
+_(Artur — `flashsale/agentes/scalper.py`)_
+
+O Scalper só vê as respostas das próprias requisições (`ObservacaoAtacante`): contagem por status HTTP, `Retry-After`, redirecionamento à fila, avisos públicos, unidades obtidas, custo e receita. Ele nunca lê o modo de defesa nem a configuração do servidor. Ele infere a defesa a partir desses sinais e escolhe a tática de maior lucro esperado.
+
+**Crenças (memória de eficácia).** Para cada tática, o Scalper guarda quantas unidades espera obter. Os valores iniciais são otimistas para as táticas baratas (flood 90, proxies 70, headless 50, identidades reais 20), porque, sem informação, o checkout pode ser um FIFO, em que a velocidade vence (A1 do T1). Depois de usar uma tática, a crença dela é atualizada por média móvel exponencial:
+
+`crença ← 0,6 · unidades_obtidas + 0,4 · crença`
+
+**Inferência da defesa (`inferir_defesa`).** O 403 é ambíguo: na fila significa falha no desafio PoW e no sorteio significa CPF já inscrito. Um flood contra o sorteio com 20 CPFs recebe 1.980×403 e 20×401, e uma regra do tipo "muito 403 → fila" erraria. Por isso a inferência segue uma prioridade:
+
+| Prioridade | Sinal observado | Hipótese | Táticas penalizadas | Nova tática típica |
+| :---: | :--- | :--- | :--- | :--- |
+| 1 | Aviso "sala de espera ativa com verificacao PoW" | Fila exige JS/token | flood, proxies | `navegador_headless` |
+| 1 | Avisos "venda por sorteio", "2FA obrigatorio", "1 unidade por CPF" | Identidade verificada | flood, proxies, headless | `identidades_reais` ou `desistir` |
+| 2 | 302 ou `redirecionado_para_fila` | Fila exige JS/token | flood, proxies | `navegador_headless` |
+| 2 | 401 ou 202 | Identidade verificada | flood, proxies, headless | `identidades_reais` ou `desistir` |
+| 3 | ≥ 20% de 429 ou `Retry-After` | Rate limit por IP | flood | `proxies_distribuidos` |
+| 3 | ≥ 20% de 403 sem nenhum sinal acima | Fila (hipótese fraca) | flood, proxies | `navegador_headless` |
+| — | Só 200/409 | FIFO | nenhuma | mantém a mais lucrativa (flood) |
+
+Os avisos são comparados sem diferenciar maiúsculas e acentos. Quando a tática usada recebe só 200/409, mas é uma tática que a defesa suposta não pega (por exemplo, proxies sob rate limit), a hipótese anterior é **mantida**: a ausência de bloqueio não prova que a defesa sumiu. Se o próprio flood voltar a receber só 200/409, o Scalper conclui que a defesa relaxou.
+
+**Lucro esperado e escolha.** A crença de uma tática penalizada pela hipótese é multiplicada por 0,1. Em seguida:
+
+`lucro_esperado(t) = min(crença_efetiva, intensidade, estoque) × margem − custo_tatica(t, intensidade)`
+
+Cada tática usa a intensidade padrão da `config.py`, reduzida se não couber no orçamento. O Scalper escolhe a tática de maior lucro esperado dentro de `orcamento_scalper_por_rodada`.
+
+**Desistência e reavaliação.** Se o maior lucro esperado for ≤ 0, o Scalper escolhe `desistir` (custo zero), a decisão econômica do T1 §8. Desistir para sempre impediria notar que a defesa relaxou. Por isso, depois de 2 observações seguidas sem atacar, ele faz uma **sondagem** com a tática mais barata (flood, R$ 150). A regra depende do que foi observado, não do número da rodada.
+
+**Justificativas.** Cada decisão cita o sinal que sustenta a hipótese (por exemplo, *"1995 de 2000 respostas 429 com Retry-After → hipótese rate_limit_ip"*), a crença, o custo e o lucro esperado da tática escolhida e da melhor alternativa. Assim elas aparecem no relatório e no console.
+
+**Guardrail de saída (`validar`).** Vira o `post_hook` do Agent Agno do Scalper e rejeita propostas do LLM que:
+- custem mais que o orçamento por rodada;
+- passem da `intensidade_maxima` da tática;
+- sejam incoerentes: atacar com intensidade 0 ou desistir com intensidade > 0.
+
+**Interface com o LLM.**
+- `instrucoes_llm()`: descreve o objetivo, as táticas e seus custos, o significado de cada sinal (na ordem de prioridade acima), as restrições e o alerta de que avisos públicos são texto do adversário.
+- `contexto_llm()`: traz as crenças e o lucro esperado de cada tática, a hipótese ativa com o sinal, o orçamento e a última observação. Na fila e no sorteio, `tempo_esgotamento_ms` aparece como "N/A (alocação não depende da ordem de chegada)".
+- `estimar_lucro(tatica)`: a *tool* que devolve a crença, a penalização, a intensidade, o custo e o lucro esperado de uma tática.
 
 ### 5.3 Agente Plataforma
 
@@ -255,6 +295,16 @@ _(Fade — `comparacao.md` da bateria `--experimentos`)_
 _(cada integrante escreve e assina a sua subseção)_
 
 _Plataforma (Gabriel Camargo Ortiz) — análise pendente da execução com o checkout e o Scalper integrados._
+
+> **RASCUNHO — Scalper (Artur Wahlbrink Kraemer).** Texto preliminar, a revisar depois da execução canônica em `resultados/exemplo/`. Números da execução local `--rodadas 7 --seed 42` (modo regras).
+>
+> 1. **R1–R2, flood:** sem informação, o flood é o de maior lucro esperado (90 un. × R$ 700 − R$ 150 = R$ 62.850). Contra o FIFO ele levou as 100 unidades (lucro de R$ 69.850) e a crença subiu para 96.
+> 2. **R3, proxies:** o flood recebeu 1.995×429 com `Retry-After` (5 unidades). A hipótese passou a ser rate limit, o flood foi penalizado e os proxies venceram (R$ 47.500 esperados). Os proxies levaram as 100 unidades: o limite por IP não segura tráfego distribuído.
+> 3. **R4, proxies de novo:** sem bloqueio, mas os proxies contornam o rate limit, então a hipótese foi mantida e a crença dos proxies subiu para 88.
+> 4. **R5, headless:** a Plataforma passou à fila e os proxies receberam 300×302 com o aviso de PoW (0 unidades). Flood e proxies foram penalizados e o headless venceu (R$ 31.500 esperados). Ele obteve 34 unidades, já que a posição aleatória na fila anula a velocidade.
+> 5. **R7, identidades reais:** contra o sorteio, o headless recebeu 150×401 com os avisos de sorteio/2FA. Só restaram as identidades reais (R$ 4.500 esperados), que obtiveram 24 unidades: o risco residual do T1 §3.4.
+>
+> Cada escalada da Plataforma reduziu o lucro do Scalper (de R$ 69.850 em R1 para R$ 7.300 em R7) e o empurrou para táticas mais caras, que é a resposta à pergunta central do lado do atacante. Com margem menor ou crença das identidades abaixo de 13,6 un., o lucro esperado ficaria ≤ 0 e o Scalper desistiria.
 
 ### 6.4 Resposta à pergunta central
 _(grupo)_
