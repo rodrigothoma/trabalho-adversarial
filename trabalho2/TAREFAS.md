@@ -133,10 +133,15 @@ Use commits pequenos no padrão do T1 (`feat(...)`, `test(...)`, `docs(...)`, `f
 2. **Crenças de eficácia:** para cada tática, quantas unidades você espera obter.
    - Comece com priors otimistas para as táticas mais "baratas", por exemplo: flood 90, proxies 70, headless 50, identidades reais 20.
    - Atualize por **média móvel exponencial** quando a tática é usada: `crença = α·obtido + (1−α)·crença`, com α ≈ 0,6.
-3. **Regras sinal → hipótese** (explícitas e registradas na justificativa):
-   - Muitos **429** ou `Retry-After` → hipótese de "rate limit por IP" → penalizar as táticas concentradas (flood).
-   - Muitos **302/403** ou `redirecionado_para_fila` → hipótese de "fila exige JS/token" → penalizar flood e proxies, que não executam JS.
-   - Avisos de **sorteio/2FA** ou respostas **401** → hipótese de "identidade verificada" → penalizar flood, proxies e headless.
+3. **Regras sinal → hipótese** (explícitas e registradas na justificativa). O **403 é ambíguo**: na fila significa "falhou no desafio PoW" e no sorteio "CPF já inscrito na janela" (um flood contra o sorteio com 20 CPFs recebe 1.980×403 + 20×401). Por isso a inferência segue esta prioridade:
+   1. **Avisos públicos** (comparados sem diferenciar maiúsculas/acentos): "sala de espera"/"PoW" → fila; "sorteio"/"2FA"/"por CPF" → sorteio.
+   2. **Códigos exclusivos de um modo:** **302** ou `redirecionado_para_fila` → fila; **401/202** → sorteio.
+   3. **Só então proporções (fallback):** muitos **429** ou `Retry-After` → rate limit por IP; muitos **403** sem nenhum dos sinais acima → fila (hipótese fraca).
+
+   Consequências de cada hipótese:
+   - "rate limit por IP" → penalizar as táticas concentradas (flood).
+   - "fila exige JS/token" → penalizar flood e proxies, que não executam JS.
+   - "identidade verificada" (sorteio/2FA/1 por CPF) → penalizar flood, proxies e headless.
 4. **Lucro esperado:** `crença(t) × config.margem_por_unidade − config.custo_tatica(t, intensidade)`.
 5. **Escolha:** a tática de maior lucro esperado dentro de `config.orcamento_scalper_por_rodada`. Se o maior lucro esperado for ≤ 0, escolha **`DESISTIR`**: é a decisão econômica do T1 §8.
 6. **Reavaliação (opcional, recomendado):** se a defesa relaxar, o Scalper deve conseguir perceber. Por exemplo: depois de K rodadas com uma hipótese sem nova confirmação, testar de novo uma tática barata. Use `random.Random(config.seed)` se houver sorteio.
