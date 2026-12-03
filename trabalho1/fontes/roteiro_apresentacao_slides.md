@@ -7,7 +7,7 @@
 > **Formato:** Apresentação em slides gravada em vídeo  
 > 🎥 **Vídeo:** https://www.youtube.com/watch?v=ChZ1d21_zDU  
 > 📄 **Slides (PDF):** https://drive.google.com/file/d/1EjfK8Uhjp4YEU_AqnSblfvfQnJEQJuIi/view?usp=sharing  
-> 🌐 **Slides Interativos:** [Branch `slides`](../../tree/slides)
+> 🌐 **Slides Interativos:** [Branch `slides`](https://github.com/rodrigothoma/trabalho-adversarial/tree/slides)
 
 ---
 
