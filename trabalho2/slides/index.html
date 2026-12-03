@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flash Sale × Scalper Bots — Trabalho 2 (Implementação com agentes)</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/theme/white.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/plugin/notes/notes.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- Identidade visual do T1 (branch slides) + componentes do T2 -->
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="t2.css">
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- =====================================================================
+     1. CAPA (Rodrigo)
+     ===================================================================== -->
+<section data-transition="fade">
+  <div style="max-width: 980px; margin: 0 auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.8rem;">
+      <div style="display:flex; gap:0.5rem;">
+        <span class="badge badge-blue">Engenharia de Software Adversarial</span>
+        <span class="badge badge-green">Trabalho 2</span>
+      </div>
+      <img src="logo-unipampa.jpg" alt="UNIPAMPA" style="height:58px; object-fit:contain;">
+    </div>
+
+    <h1 style="font-size:2.3rem; font-weight:800; margin-bottom:0.3rem;">Flash Sale × Scalper Bots</h1>
+    <h2 style="font-size:1.2rem; font-weight:500; color:#475569; margin-bottom:1.2rem;">
+      Implementação do sistema adversarial com agentes:
+      <span class="cor-scalper">Scalper</span> contra <span class="cor-plataforma">Plataforma</span>, em rodadas adaptativas
+    </h2>
+
+    <div class="grid-2" style="gap:1rem;">
+      <div class="card" style="background:#f8fafc;">
+        <div class="mini-titulo">Integrantes</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.45rem; font-size:0.9rem;">
+          <div>Rodrigo Thoma da Silva</div>
+          <div>Fade Kanaan</div>
+          <div>Artur Wahlbrink Kraemer</div>
+          <div>Gabriel Camargo Ortiz</div>
+        </div>
+      </div>
+      <div class="card" style="background:#0f172a; color:#e2e8f0;">
+        <div class="mini-titulo" style="color:#94a3b8;">Para rodar</div>
+        <pre class="terminal">cd trabalho2 &amp;&amp; uv sync
+uv run python -m flashsale --rodadas 12
+uv run python -m flashsale --experimentos
+uv run python -m flashsale --modo llm</pre>
+      </div>
+    </div>
+    <div style="font-size:0.75rem; color:#94a3b8; margin-top:1rem;">Universidade Federal do Pampa — Campus Alegrete</div>
+  </div>
+  <aside class="notes">
+    (Rodrigo, ~20 s) Olá! Este é o Trabalho 2 do grupo: transformamos em código o sistema que analisamos no Trabalho 1, a disputa entre um operador de scalper bots e a plataforma de e-commerce em uma flash sale.
+  </aside>
+</section>
+
+<!-- =====================================================================
+     2. ESCOPO (Rodrigo)
+     ===================================================================== -->
+<section>
+  <div class="slide-header">
+    <h2>Do modelo do T1 ao protótipo do T2</h2>
+    <span class="speaker-tag">Rodrigo Thoma</span>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="badge badge-blue">Recorte</span> Uma única interação</div>
+      <div class="endpoint">POST /api/v1/checkout/orders</div>
+      <p class="text-small" style="margin:0.5rem 0;">Ameaça prioritária <strong>A1 — flood no checkout</strong> (risco 9 no T1), com multiplicação de identidades (A2) como caminho de fuga do atacante.</p>
+      <table class="clean-table tabela-compacta">
+        <tr><td><strong class="cor-scalper">Scalper</strong></td><td>maximizar unidades revendidas com ágio (R$ 700 de margem por unidade)</td></tr>
+        <tr><td><strong class="cor-plataforma">Plataforma</strong></td><td>vender a clientes legítimos com o mínimo de atrito e custo</td></tr>
+        <tr><td><strong>Contexto</strong></td><td>300 humanos disputando 100 unidades por rodada</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-green">Requisitos</span> O que o enunciado pede</div>
+      <ul class="checklist">
+        <li><strong>2 agentes</strong> com objetivos conflitantes e <strong>regras explícitas</strong></li>
+        <li><strong>≥ 3 rodadas conectadas</strong>: a execução canônica tem 12</li>
+        <li>ação → resposta → <strong>observação parcial</strong> → adaptação</li>
+        <li>adaptação <strong>não roteirizada</strong>, provada por contrafactuais</li>
+        <li><strong>evidências</strong> por etapa: <code>eventos.jsonl</code>, <code>relatorio.md</code>, gráficos</li>
+        <li>agentes <strong>Agno + Groq</strong> com guardrails (opcional, <code>--modo llm</code>)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:0.8rem;">
+    <div class="acoes acoes-scalper"><strong>Ações do Scalper:</strong> flood (IP único) · proxies distribuídos · navegador headless · identidades reais · desistir</div>
+    <div class="acoes acoes-plataforma"><strong>Ações da Plataforma:</strong> FIFO · rate limit por IP · fila + PoW + token · sorteio + 2FA <span class="text-muted">(DEFENSE_MODE 0–3 do T1)</span></div>
+  </div>
+  <aside class="notes">
+    (Rodrigo, ~50 s) Mantivemos o mesmo recorte do T1: só o endpoint de checkout. O Scalper quer o máximo de unidades para revender; a Plataforma quer vendê-las a humanos sem atrapalhar quem é legítimo. Cada um tem quatro ações principais, que são exatamente as táticas e os modos de defesa que modelamos no T1. À direita está o que o enunciado pede e onde cada item aparece no protótipo.
+  </aside>
+</section>
+
+<!-- =====================================================================
+     3. ARQUITETURA (Fade)
+     ===================================================================== -->
+<section>
+  <div class="slide-header">
+    <h2>Arquitetura: um ciclo, informação parcial</h2>
+    <span class="speaker-tag">Fade Kanaan</span>
+  </div>
+
+  <div class="grid-60-40">
+    <div class="arq">
+      <div class="arq-no arq-scalper">🕵️ <strong>Agente Scalper</strong><br><span>crenças + regras<br>(+ Agent Agno)</span><code>agentes/scalper.py</code></div>
+      <div class="arq-no arq-orq"><strong>Orquestrador</strong><br><span>loop de rodadas</span><code>orquestrador.py</code></div>
+      <div class="arq-no arq-plataforma">🛡️ <strong>Agente Plataforma</strong><br><span>escore de ameaça + regras<br>(+ Agent Agno)</span><code>agentes/plataforma.py</code></div>
+      <div class="arq-seta s1">tática →</div>
+      <div class="arq-seta s2">← modo de defesa</div>
+      <div class="arq-no arq-amb"><strong>Ambiente — checkout simulado</strong><br><span>humanos + bots · pipeline de defesas · estoque atômico</span><code>ambiente/</code></div>
+      <div class="arq-obs o1">só status HTTP + avisos públicos ↖</div>
+      <div class="arq-obs o2">↗ só telemetria agregada</div>
+      <div class="arq-no arq-ev"><strong>Evidências</strong> <span>eventos.jsonl · relatorio.md · evolucao.png</span></div>
+    </div>
+
+    <div>
+      <div class="ciclo">
+        <div class="ciclo-passo"><b>1</b> <strong>Ação</strong>: os dois aplicam a decisão anterior, <em>simultaneamente</em></div>
+        <div class="ciclo-passo"><b>2</b> <strong>Resposta</strong>: o checkout devolve 200/202/302/401/403/409/429</div>
+        <div class="ciclo-passo"><b>3</b> <strong>Observação</strong>: cada lado vê só a sua parte</div>
+        <div class="ciclo-passo"><b>4</b> <strong>Adaptação</strong>: cada lado decide a próxima rodada</div>
+      </div>
+      <div class="term-note" style="margin-top:0.8rem;">
+        <strong>Contratos:</strong> <code>contratos.py</code> fixa tipos e protocolos, e cada integrante implementou o seu módulo contra eles (com <em>stubs</em> para o pipeline rodar desde o 1º dia).
+        O Scalper <em>nunca</em> vê o modo de defesa; a Plataforma <em>nunca</em> vê <code>eh_bot</code>, e há um teste que garante isso.
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    (Fade, ~60 s) O núcleo é um orquestrador que roda o ciclo do enunciado. Os dois agentes decidem ao mesmo tempo, como no jogo 2x2 do T1. O ambiente executa o checkout e devolve respostas HTTP. O ponto central é a observabilidade parcial: o Scalper só vê as respostas das próprias requisições e os avisos públicos, e a Plataforma só vê telemetria agregada. Ninguém vê a decisão do outro; cada um precisa inferir. Tudo é registrado em JSONL. Dividimos o trabalho por contratos: cada colega implementou seu módulo contra as interfaces de contratos.py.
+  </aside>
+</section>
+
+<!-- =====================================================================
+     4. AMBIENTE (Rodrigo) — matriz interativa
+     ===================================================================== -->
+<section>
+  <div class="slide-header">
+    <h2>Ambiente: a eficácia emerge da mecânica</h2>
+    <span class="speaker-tag">Rodrigo Thoma</span>
+  </div>
+
+  <div class="grid-60-40">
+    <div>
+      <div id="matriz"></div>
+      <div class="sim-controls" style="margin-top:0.6rem;">
+        <button class="sim-btn sim-btn-red" id="btn-escada">▶ Mostrar a "escada" da execução</button>
+        <button class="sim-btn sim-btn-reset" id="btn-escada-reset">↺ Limpar</button>
+      </div>
+      <div class="text-xs text-muted" id="matriz-legenda"></div>
+    </div>
+    <div>
+      <div class="card" style="padding:0.7rem 0.9rem;">
+        <div class="card-title" style="margin-bottom:0.4rem;">Por que cada célula dá o que dá</div>
+        <ul class="text-xs lista-justa">
+          <li><strong>FIFO:</strong> bots chegam em 5–300 ms, humanos em 2–5 s (quebra da <em>latência justa</em>).</li>
+          <li><strong>Rate limit:</strong> conta requisições por IP → 429. Flood usa 1 IP; proxies, um IP cada.</li>
+          <li><strong>Fila + PoW:</strong> sem JS → 302 na sala de espera; posição aleatória anula a velocidade.</li>
+          <li><strong>Sorteio + 2FA:</strong> 1 por CPF (403), 2FA (401), peso 0,2 para contas novas.</li>
+          <li><strong>Identidades reais</strong> passam em tudo: contas antigas, 2FA e CPFs distintos (risco residual).</li>
+        </ul>
+      </div>
+      <div class="term-note">Nenhuma tabela de eficácia foi digitada: a matriz ao lado é <em>medida</em> rodando o ambiente (<code>slides/gerar_dados.py</code>). Cada defesa barra a tática anterior, mas não a seguinte.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    (Rodrigo, ~70 s) O ambiente gera, por rodada, 300 humanos e os bots da tática escolhida, cada um com IP, conta, CPF, tempo de chegada, se executa JS e se tem 2FA. Os quatro modos de defesa são um pipeline sobre essas propriedades. Esta matriz mostra quantas unidades os bots levam em cada combinação, medida em 30 seeds. [clicar em "Mostrar a escada"] Cada defesa resolve a tática anterior e é contornada pela seguinte; é essa escada que dá motivo para os dois lados se adaptarem. Embaixo está o custo: o atrito para humanos legítimos sobe de 0 para cerca de 20%.
+  </aside>
+</section>
+
+<!-- =====================================================================
+     5. SCALPER (Artur)
+     ===================================================================== -->
+<section>
+  <div class="slide-header">
+    <h2>Agente Scalper: inferir a defesa pelos sinais</h2>
+    <span class="speaker-tag">Artur Kraemer</span>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card" style="padding:0.7rem 0.9rem; margin-bottom:0.6rem;">
+        <div class="card-title" style="margin-bottom:0.3rem;">1 · Crenças (memória de eficácia)</div>
+        <div class="formula">crença ← 0,6 · unidades_obtidas + 0,4 · crença</div>
+        <div class="text-xs text-muted">Iniciais: flood 90 · proxies 70 · headless 50 · identidades 20</div>
+      </div>
+      <div class="card" style="padding:0.7rem 0.9rem; margin-bottom:0.6rem;">
+        <div class="card-title" style="margin-bottom:0.3rem;">2 · Lucro esperado</div>
+        <div class="formula">min(crença, intensidade, estoque) × R$ 700 − custo(tática)</div>
+        <div class="text-xs text-muted">Táticas descartadas pela hipótese têm a crença × 0,1. Escolhe o maior lucro dentro do orçamento (R$ 15 mil).</div>
+      </div>
+      <div class="card" style="padding:0.7rem 0.9rem;">
+        <div class="card-title" style="margin-bottom:0.3rem;">3 · Desistir e sondar</div>
+        <div class="text-xs">Lucro esperado ≤ 0 → <strong>desistir</strong> (a decisão econômica do T1 §8). Depois de 2 rodadas parado, <strong>sonda</strong> com o flood (R$ 150) para ver se a defesa relaxou.</div>
+      </div>
+    </div>
+    <div>
+      <table class="clean-table tabela-compacta">
+        <thead><tr><th>Sinal observado</th><th>Hipótese</th><th>Nova tática</th></tr></thead>
+        <tbody>
+          <tr><td>Só 200 / 409</td><td>FIFO</td><td>flood</td></tr>
+          <tr><td>≥ 20% de 429, <code>Retry-After</code></td><td>rate limit</td><td>proxies</td></tr>
+          <tr><td>302, aviso "sala de espera com PoW"</td><td>fila</td><td>headless</td></tr>
+          <tr><td>401 / 202, avisos de sorteio e 2FA</td><td>sorteio</td><td>identidades ou desistir</td></tr>
+        </tbody>
+      </table>
+      <div class="exemplo-just">
+        <div class="mini-titulo">Justificativa real (rodada 2)</div>
+        <span id="just-scalper"></span>
+      </div>
+      <div class="term-note">O 403 é ambíguo (desafio da fila ou CPF repetido no sorteio), por isso os avisos e os códigos exclusivos têm prioridade.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    (Artur, ~70 s) O Scalper não vê a defesa; ele infere. Guarda uma crença de quantas unidades cada tática rende, atualizada por média móvel. Os sinais HTTP formam uma hipótese: muitos 429 indicam rate limit; 302 e o aviso de PoW indicam fila; 401 e os avisos de sorteio indicam verificação de identidade. A hipótese penaliza as táticas que aquela defesa pega, e ele escolhe a de maior lucro esperado. Se nenhuma dá lucro, desiste, mas depois de duas rodadas parado sonda de novo, porque a defesa pode ter relaxado. Toda decisão sai com uma justificativa que cita o sinal, como esta da rodada 2.
+  </aside>
+</section>
+
+<!-- =====================================================================
+     6. PLATAFORMA (Gabriel)
+     ===================================================================== -->
+<section>
+  <div class="slide-header">
+    <h2>Agente Plataforma: escalar, manter ou reduzir</h2>
+    <span class="speaker-tag">Gabriel Ortiz</span>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card" style="padding:0.7rem 0.9rem;">
+        <div class="card-title" style="margin-bottom:0.4rem;">Escore de ameaça (telemetria agregada)</div>
+        <div id="pesos"></div>
+      </div>
+      <div class="exemplo-just" style="margin-top:0.6rem;">
+        <div class="mini-titulo">Justificativa real (rodada 1)</div>
+        <span id="just-plataforma"></span>
+      </div>
+    </div>
+    <div>
+      <div class="estado estado-ativa">
+        <strong>Ameaça ativa</strong> · vendas suspeitas ≥ 35%
+        <div class="text-xs">Sobe pelo menos um nível. Tráfego concentrado em FIFO → rate limit; disperso com contas novas → direto para a fila; na fila → sorteio.</div>
+      </div>
+      <div class="estado estado-contida">
+        <strong>Ameaça contida</strong> · intervenções ≥ 15%
+        <div class="text-xs">Mantém o modo: a defesa atual está trabalhando (por exemplo, muitos 429).</div>
+      </div>
+      <div class="estado estado-sem">
+        <strong>Sem ameaça</strong>
+        <div class="text-xs">Depois de 2 observações normais seguidas, <strong>reduz um nível</strong> para cortar custo e atrito.</div>
+      </div>
+      <div class="term-note">Utilidade estimada = justiça − λ·atrito − custo normalizado. O limiar de 35% foi calibrado acima do pior caso sem bots (31% em 100 seeds × 8 rodadas), para não punir tráfego legítimo.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    (Gabriel, ~60 s) A Plataforma não sabe quem é bot. Ela vê telemetria: concentração por IP, fração de datacenter, contas novas, vendas suspeitas e quantas respostas o modo atual bloqueou. Com isso classifica a situação em três estados. Ameaça ativa faz subir de nível; ameaça contida mantém; e, sem ameaça por duas rodadas, ela reduz a defesa, porque defesa forte tem custo e atrapalha humanos. Calibramos o limiar de 35% rodando o cenário sem bots em 100 seeds, para não escalar contra clientes legítimos.
+  </aside>
+</section>
+
+<!-- =====================================================================
+     7. REPLAY INTERATIVO (Fade)
+     ===================================================================== -->
+<section id="slide-replay">
+  <div class="slide-header">
+    <h2>Execução canônica, rodada a rodada</h2>
+    <span class="speaker-tag">Fade Kanaan</span>
+  </div>
+
+  <div class="replay">
+    <div>
+      <div class="replay-topo">
+        <div class="rodada-num">Rodada <span id="rp-n">1</span><small>/<span id="rp-total">12</span></small></div>
+        <div class="confronto">
+          <span class="chip chip-scalper" id="rp-tatica"></span>
+          <span class="vs">×</span>
+          <span class="chip chip-plataforma" id="rp-modo"></span>
+        </div>
+      </div>
+      <div class="stock-grid" id="rp-estoque" style="grid-template-columns: repeat(20, 1fr);"></div>
+      <div class="kpis">
+        <div><span id="rp-bots" class="cor-scalper"></span><small>un. bots</small></div>
+        <div><span id="rp-justica"></span><small>justiça</small></div>
+        <div><span id="rp-lucro" class="cor-scalper"></span><small>lucro Scalper</small></div>
+        <div><span id="rp-custo" class="cor-plataforma"></span><small>custo defesa</small></div>
+      </div>
+      <div class="linha-tempo" id="rp-linha"></div>
+      <div class="sim-controls" style="margin:0.5rem 0 0;">
+        <button class="sim-btn sim-btn-reset" id="rp-ini">↺ Início</button>
+        <button class="sim-btn" id="rp-ant">◀ Anterior</button>
+        <button class="sim-btn sim-btn-green" id="rp-prox">Próxima ▶</button>
+        <button class="sim-btn sim-btn-red" id="rp-auto">► Reproduzir</button>
+      </div>
+    </div>
+
+    <div class="replay-lados">
+      <div class="lado lado-scalper">
+        <div class="lado-titulo">🕵️ O Scalper viu</div>
+        <div id="rp-obs-s" class="obs"></div>
+        <div class="decisao">→ próxima: <strong id="rp-prox-s"></strong></div>
+        <div class="motivo" id="rp-mot-s"></div>
+      </div>
+      <div class="lado lado-plataforma">
+        <div class="lado-titulo">🛡️ A Plataforma viu</div>
+        <div id="rp-obs-p" class="obs"></div>
+        <div class="decisao">→ próxima: <strong id="rp-prox-p"></strong></div>
+        <div class="motivo" id="rp-mot-p"></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    (Fade, ~120 s) Este é o replay da execução canônica: 12 rodadas, seed 42, regras explícitas, com os dados lidos do eventos.jsonl. [avançar] Na rodada 1, o flood leva as 100 unidades; a Plataforma vê 87% do tráfego num IP de datacenter e liga o rate limit. Como as jogadas são simultâneas, a reação aparece uma rodada depois. Na 2, o Scalper vê 1.995 respostas 429 e troca para proxies; na 3, os proxies passam; a Plataforma vê vendas suspeitas com tráfego disperso e vai para a fila; o Scalper lê o aviso de PoW e vai para headless; a Plataforma vai para o sorteio; restam as identidades reais. [avançar até 8–10] Daqui para frente acontece algo que o T1 não previa: sem ameaça visível, a Plataforma reduz para a fila para economizar; o Scalper percebe pelo aviso e volta ao headless, mais barato; a Plataforma detecta e volta ao sorteio. A disputa oscila e não converge.
+    Para a demo ao vivo: no terminal, uv run python -m flashsale --rodadas 12.
+  </aside>
+</section>
+
+<!-- =====================================================================
+     8. CONTRAFACTUAIS + PERGUNTA CENTRAL (Artur)
+     ===================================================================== -->
+<section>
+  <div class="slide-header">
+    <h2>A adaptação é real? Desligue um lado e veja o outro</h2>
+    <span class="speaker-tag">Artur Kraemer</span>
+  </div>
+
+  <div id="contrafactuais"></div>
+  <div class="legenda-cores" id="legenda-cores"></div>
+
+  <div class="grid-2" style="margin-top:0.6rem; gap:0.8rem;">
+    <div class="term-note" style="margin:0;">
+      <strong>Pergunta central:</strong> <em>como as decisões de um agente influenciam o adversário?</em>
+      Pelo que o outro passa a observar. Contra uma Plataforma fixa em FIFO, o Scalper <strong>nunca muda</strong>; contra um Scalper fixo em flood, a Plataforma <strong>para no rate limit</strong>. A mudança de cada lado é causada pelo outro.
+    </div>
+    <div class="term-note" style="margin:0;">
+      <strong>A defesa não "vence", ela muda a economia:</strong> o lucro por rodada cai de ~R$ 70 mil para R$ 2–16 mil, enquanto o custo da defesa sobe. Relaxar a defesa convida o retorno do ataque: os avisos públicos vazam o modo de defesa.
+    </div>
+  </div>
+  <aside class="notes">
+    (Artur, ~70 s) Para mostrar que não há roteiro, rodamos a mesma seed desligando a adaptação de um dos lados. Cada linha mostra as 12 táticas e os 12 modos. Com a Plataforma fixa em FIFO, o Scalper faz flood nas 12 rodadas: nada o força a mudar. Com a Plataforma fixa no sorteio, ele pula etapas e vai direto às identidades reais. Com o Scalper fixo no flood, a Plataforma para no rate limit e gasta 5.500 reais em vez de 43 mil. Então a resposta à pergunta central é: cada lado muda porque o outro mudou o que ele observa. E a defesa não elimina o ataque; ela o torna caro, como concluímos no T1.
+  </aside>
+</section>
+
+<!-- =====================================================================
+     9. LLM + GUARDRAILS (Fade)
+     ===================================================================== -->
+<section>
+  <div class="slide-header">
+    <h2>Modo LLM: Agno + Groq, com as regras como guardrail</h2>
+    <span class="speaker-tag">Fade Kanaan</span>
+  </div>
+
+  <div class="fluxo">
+    <div class="fluxo-no">Observação +<br>contexto do agente<br><small>últimas 3 rodadas</small></div>
+    <div class="fluxo-seta">→</div>
+    <div class="fluxo-no fluxo-guard">pre_hook<br><strong>injeção de prompt</strong><br><small>avisos públicos são texto do adversário</small></div>
+    <div class="fluxo-seta">→</div>
+    <div class="fluxo-no fluxo-llm">Agent Agno<br><strong>Groq gpt-oss-120b</strong><br><small>tools: estimar_lucro / avaliar_ameaca<br>output_schema Pydantic</small></div>
+    <div class="fluxo-seta">→</div>
+    <div class="fluxo-no fluxo-guard">post_hook<br><strong>validar() do agente</strong><br><small>orçamento, intensidade, saltos sem evidência</small></div>
+    <div class="fluxo-seta">→</div>
+    <div class="fluxo-no fluxo-ok">decisão <code>llm</code><br><small>ou</small><br>fallback <code>regras</code></div>
+  </div>
+
+  <div class="grid-60-40" style="margin-top:0.8rem;">
+    <div id="tabela-llm"></div>
+    <div>
+      <div class="term-note" style="margin-top:0;">
+        <strong>Por que híbrido:</strong> as regras dão reprodutibilidade (seed) e funcionam sem chave; o LLM propõe e justifica em linguagem natural, mas <em>não pode</em> violar as restrições do próprio agente. Toda proposta, bloqueio ou erro fica no <code>eventos.jsonl</code>.
+      </div>
+      <div class="term-note">
+        <strong>Sem Team/RAG:</strong> os agentes são adversários, não uma equipe com líder; a coordenação é o orquestrador. Não há documentos a consultar.
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    (Fade, ~50 s) Com --modo llm, cada agente vira um Agent do Agno usando Groq. O LLM recebe a observação, chama a tool do agente e devolve uma decisão estruturada. Antes, um guardrail de entrada barra injeção de prompt; isso importa aqui porque o Scalper lê avisos escritos pelo adversário. Depois, as regras explícitas do agente validam a proposta; se ela violar orçamento ou pular etapas sem evidência, vale a decisão das regras, e isso fica registrado. A tabela mostra uma execução real: proposta do LLM, recomendação das regras e o resultado.
+  </aside>
+</section>
+
+<!-- =====================================================================
+     10. LIMITAÇÕES E MELHORIAS (Gabriel)
+     ===================================================================== -->
+<section>
+  <div class="slide-header">
+    <h2>Limitações, risco residual e próximos passos</h2>
+    <span class="speaker-tag">Gabriel Ortiz</span>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title"><span class="badge badge-amber">Simulação</span></div>
+      <ul class="text-xs lista-justa">
+        <li>Checkout em processo: sem latência real, carga ou disponibilidade da API.</li>
+        <li>Custos e taxas de desistência são ilustrativos.</li>
+        <li>Reserva de carrinho (A3) ficou fora do recorte.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="badge badge-red">Risco residual</span></div>
+      <ul class="text-xs lista-justa">
+        <li><strong>Identidades reais</strong> seguem levando 16–24 un. por rodada: parecem clientes legítimos.</li>
+        <li>Telemetria agregada confunde CGNAT e contas novas legítimas com bots.</li>
+        <li>O modo mais forte custa ~20% de atrito para humanos.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="badge badge-blue">Agentes</span></div>
+      <ul class="text-xs lista-justa">
+        <li>No modo LLM, o guardrail da Plataforma só aceita o modo das regras.</li>
+        <li>Penalidade × 0,1: tática "descartada" ainda pode ser sondada.</li>
+        <li>Groq gratuito limita requisições por minuto.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:0.8rem; background:#f8fafc;">
+    <div class="card-title" style="margin-bottom:0.3rem;">Melhorias</div>
+    <div class="text-small">Rodar muitas seeds e perfis de demanda · API de teste para medir latência e abandono sob carga · dar ao LLM da Plataforma uma faixa de modos aceitáveis · aprendizado por reforço usando a política atual como referência · sinais de coordenação entre contas para atacar as identidades reais.</div>
+  </div>
+
+  <div class="text-center" style="margin-top:0.9rem; font-size:0.85rem; color:#475569;">
+    Código, evidências e análise: <code>trabalho2/README.md</code> · Obrigado!
+  </div>
+  <aside class="notes">
+    (Gabriel, ~50 s) Limitações: é uma simulação em processo, os custos são ilustrativos e o A3 ficou de fora. O risco residual é o mesmo do T1: identidades reais passam pelas verificações. Do lado dos agentes, no modo LLM a Plataforma só pode confirmar a decisão das regras, e o Groq gratuito limita o ritmo. Como próximos passos: mais seeds, uma API de teste e aprendizado por reforço comparado com esta política. Obrigado!
+  </aside>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/plugin/notes/notes.min.js"></script>
+<script src="dados.js"></script>
+<script src="app.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    controls: true,
+    progress: true,
+    center: true,
+    transition: 'slide',
+    transitionSpeed: 'fast',
+    width: 1200,
+    height: 700,
+    margin: 0.04,
+    plugins: [RevealNotes]
+  });
+</script>
+</body>
+</html>
