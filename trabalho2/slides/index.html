@@ -129,7 +129,7 @@
     </div>
   </div>
   <aside class="notes">
-    (Rodrigo, 1:10–2:10) Eu implementei o ambiente, que gera, a cada rodada, os 300 clientes e os bots da tática escolhida. Cada requisição tem IP, conta, CPF, tempo de chegada, se executa JavaScript e se tem 2FA. As defesas são um pipeline sobre essas propriedades: o rate limit conta requisições por IP, a fila manda quem não executa JavaScript para a sala de espera e o sorteio limita uma unidade por CPF e exige 2FA. Esta matriz não foi digitada: ela foi medida rodando o ambiente em 30 seeds. [CLICAR em "Mostrar a escada"] Cada defesa barra a tática anterior, mas é contornada pela seguinte. O rate limit pega o flood, mas não os proxies. A fila pega os proxies, mas o headless passa em parte. O sorteio pega o headless, mas as identidades reais continuam passando. E vejam a última linha: o atrito para os clientes sobe de zero para 20%. É essa escada que dá motivo para os dois lados se adaptarem.
+    (Rodrigo, 1:10–2:10) O ambiente gera, a cada rodada, os 300 clientes e os bots da tática escolhida. Cada requisição tem IP, conta, CPF, tempo de chegada, se executa JavaScript e se tem 2FA. As defesas são um pipeline sobre essas propriedades: o rate limit conta requisições por IP, a fila manda quem não executa JavaScript para a sala de espera e o sorteio limita uma unidade por CPF e exige 2FA. Esta matriz não foi digitada: ela foi medida rodando o ambiente em 30 seeds. [CLICAR em "Mostrar a escada"] Cada defesa barra a tática anterior, mas é contornada pela seguinte. O rate limit pega o flood, mas não os proxies. A fila pega os proxies, mas o headless passa em parte. O sorteio pega o headless, mas as identidades reais continuam passando. E vejam a última linha: o atrito para os clientes sobe de zero para 20%. É essa escada que dá motivo para os dois lados se adaptarem.
   </aside>
 </section>
 
@@ -162,13 +162,13 @@
         <div class="ciclo-passo"><b>4</b> <strong>Adaptação</strong>: cada lado decide a próxima rodada</div>
       </div>
       <div class="term-note" style="margin-top:0.8rem;">
-        <strong>Contratos:</strong> <code>contratos.py</code> fixa tipos e protocolos, e cada integrante implementou o seu módulo contra eles (com <em>stubs</em> para o pipeline rodar desde o 1º dia).
+        <strong>Contratos:</strong> <code>contratos.py</code> fixa tipos e protocolos, e cada módulo foi implementado contra eles (com <em>stubs</em> para o pipeline rodar desde o 1º dia).
         O Scalper <em>nunca</em> vê o modo de defesa; a Plataforma <em>nunca</em> vê <code>eh_bot</code>, e há um teste que garante isso.
       </div>
     </div>
   </div>
   <aside class="notes">
-    (Fade, 2:10–3:00) Agora, como as peças se conectam. Um orquestrador roda o ciclo pedido no enunciado. Primeiro, os dois agentes aplicam ao mesmo tempo a decisão da rodada anterior. Ninguém vê a jogada do outro, como no jogo 2x2 do T1. Depois, o ambiente que o Rodrigo mostrou executa o checkout e responde com códigos HTTP. O ponto central é a observação parcial: o Scalper só vê as respostas às próprias requisições e os avisos públicos da loja, e a Plataforma só vê telemetria agregada e nunca sabe quem é bot. Um teste automatizado garante isso. Por fim, cada lado decide a próxima rodada a partir do que viu. Eu escrevi esses contratos e o orquestrador, e cada colega implementou o seu módulo contra essas interfaces. Tudo fica registrado em JSONL, num relatório e em gráficos.
+    (Fade, 2:10–3:00) Agora, como as peças se conectam. Um orquestrador roda o ciclo pedido no enunciado. Primeiro, os dois agentes aplicam ao mesmo tempo a decisão da rodada anterior. Ninguém vê a jogada do outro, como no jogo 2x2 do T1. Depois, o ambiente executa o checkout e responde com códigos HTTP. O ponto central é a observação parcial: o Scalper só vê as respostas às próprias requisições e os avisos públicos da loja, e a Plataforma só vê telemetria agregada e nunca sabe quem é bot. Um teste automatizado garante isso. Por fim, cada lado decide a próxima rodada a partir do que viu. Os módulos se comunicam por contratos comuns, o que permitiu desenvolver cada parte em paralelo. Tudo fica registrado em JSONL, num relatório e em gráficos.
   </aside>
 </section>
 
@@ -305,7 +305,7 @@
     </div>
   </div>
   <aside class="notes">
-    (Artur, 5:40–6:50) Eu implementei o Scalper. Ele não sabe qual defesa está ativa: ele infere. Para cada tática, guarda uma crença de quantas unidades ela rende, atualizada por média móvel a cada rodada. Os sinais HTTP viram uma hipótese, como mostra esta tabela. Muitos 429 com Retry-After indicam rate limit. Um 302 com o aviso de sala de espera indica fila. Um 401 com os avisos de sorteio indica verificação de identidade. A hipótese penaliza as táticas que aquela defesa pega, e ele escolhe a de maior lucro esperado: as unidades estimadas vezes 700, menos o custo da tática. Se nenhuma dá lucro, ele desiste, que é a decisão econômica do T1. Mas, depois de duas rodadas parado, ele sonda com o flood, que é barato, para ver se a defesa relaxou. Cada decisão sai com uma justificativa, como esta da rodada 2, que apareceu na demonstração: 1.995 respostas 429 levaram à hipótese de rate limit e à troca para os proxies.
+    (Artur, 5:40–6:50) O Scalper não sabe qual defesa está ativa: ele infere. Para cada tática, guarda uma crença de quantas unidades ela rende, atualizada por média móvel a cada rodada. Os sinais HTTP viram uma hipótese, como mostra esta tabela. Muitos 429 com Retry-After indicam rate limit. Um 302 com o aviso de sala de espera indica fila. Um 401 com os avisos de sorteio indica verificação de identidade. A hipótese penaliza as táticas que aquela defesa pega, e ele escolhe a de maior lucro esperado: as unidades estimadas vezes 700, menos o custo da tática. Se nenhuma dá lucro, ele desiste, que é a decisão econômica do T1. Mas, depois de duas rodadas parado, ele sonda com o flood, que é barato, para ver se a defesa relaxou. Cada decisão sai com uma justificativa, como esta da rodada 2, que apareceu na demonstração: 1.995 respostas 429 levaram à hipótese de rate limit e à troca para os proxies.
   </aside>
 </section>
 
@@ -330,7 +330,7 @@
     </div>
   </div>
   <aside class="notes">
-    (Artur, 6:50–7:50) Para mostrar que a adaptação é real, rodamos a mesma seed desligando a adaptação de um dos lados. Cada faixa mostra as táticas e os modos, rodada a rodada. Como o Fade mostrou no terminal, contra a Plataforma fixa em FIFO o Scalper nunca muda. Contra o sorteio fixo, ele pula etapas e vai direto para as identidades reais. Com o Scalper fixo no flood, a Plataforma para no rate limit e gasta 5.500 reais, em vez de 43 mil. Então, respondendo à pergunta central: as decisões de um agente influenciam o outro pelo que o outro passa a observar. Cada lado muda porque o outro mudou. E a defesa não elimina o ataque: o lucro do Scalper por rodada cai de 70 mil para poucos mil reais, mas o custo e o atrito da defesa sobem.
+    (Artur, 6:50–7:50) Para mostrar que a adaptação é real, rodamos a mesma seed desligando a adaptação de um dos lados. Cada faixa mostra as táticas e os modos, rodada a rodada. Como vimos no terminal, contra a Plataforma fixa em FIFO o Scalper nunca muda. Contra o sorteio fixo, ele pula etapas e vai direto para as identidades reais. Com o Scalper fixo no flood, a Plataforma para no rate limit e gasta 5.500 reais, em vez de 43 mil. Então, respondendo à pergunta central: as decisões de um agente influenciam o outro pelo que o outro passa a observar. Cada lado muda porque o outro mudou. E a defesa não elimina o ataque: o lucro do Scalper por rodada cai de 70 mil para poucos mil reais, mas o custo e o atrito da defesa sobem.
   </aside>
 </section>
 
@@ -370,7 +370,7 @@
     </div>
   </div>
   <aside class="notes">
-    (Gabriel, 7:50–9:10) Eu implementei a Plataforma. Ela também não vê a tática, só telemetria: a concentração no IP mais ativo, o tráfego de datacenter, as contas novas, as vendas suspeitas e quantas respostas o modo atual bloqueou. Isso vira um escore com estes pesos, e a política classifica a situação em três estados. Com 35% ou mais de vendas suspeitas, a ameaça é ativa e ela sobe pelo menos um nível. Se a defesa atual está trabalhando, com muitas intervenções, ela mantém o modo. E, depois de duas rodadas sem ameaça, ela reduz um nível, porque defesa forte custa caro e atrapalha os clientes. Foi essa regra que vimos na demonstração: nas rodadas 7 e 8, as identidades reais pareciam clientes legítimos, ela reduziu para a fila e precisou de uma rodada para detectar a volta do headless. Calibramos o limiar de 35% rodando o cenário sem nenhum bot em 100 seeds. O pior caso foi 31%, então ela não escala contra tráfego legítimo.
+    (Gabriel, 7:50–9:10) A Plataforma também não vê a tática, só telemetria: a concentração no IP mais ativo, o tráfego de datacenter, as contas novas, as vendas suspeitas e quantas respostas o modo atual bloqueou. Isso vira um escore com estes pesos, e a política classifica a situação em três estados. Com 35% ou mais de vendas suspeitas, a ameaça é ativa e ela sobe pelo menos um nível. Se a defesa atual está trabalhando, com muitas intervenções, ela mantém o modo. E, depois de duas rodadas sem ameaça, ela reduz um nível, porque defesa forte custa caro e atrapalha os clientes. Foi essa regra que vimos na demonstração: nas rodadas 7 e 8, as identidades reais pareciam clientes legítimos, ela reduziu para a fila e precisou de uma rodada para detectar a volta do headless. Calibramos o limiar de 35% rodando o cenário sem nenhum bot em 100 seeds. O pior caso foi 31%, então ela não escala contra tráfego legítimo.
   </aside>
 </section>
 
