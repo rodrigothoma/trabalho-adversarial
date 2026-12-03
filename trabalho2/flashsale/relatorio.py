@@ -31,6 +31,13 @@ ROTULO_CURTO = {
     "sorteio_identidade": "sorteio\n+ 2FA",
 }
 
+# Rótulos compactos para execuções longas (> 7 rodadas), em que os rótulos acima se sobrepõem.
+ROTULO_MINI = {
+    "flood_ip_unico": "flood", "proxies_distribuidos": "proxies", "navegador_headless": "head-\nless",
+    "identidades_reais": "ident.\nreais", "desistir": "desistiu",
+    "fifo": "FIFO", "rate_limit_ip": "rate\nlimit", "fila_pow_token": "fila\nPoW", "sorteio_identidade": "sorteio",
+}
+
 
 def _fmt_status(d: dict) -> str:
     return ", ".join(f"{k}×{v}" for k, v in sorted(d.items(), key=lambda kv: int(kv[0]))) or "—"
@@ -86,10 +93,11 @@ def gerar_grafico(resultados: list[ResultadoRodada], caminho: Path) -> Path:
     a.set_ylim(-0.5, 1.5)
     a.set_yticks([0, 1], ["Plataforma", "Scalper"])
     a.set_xlabel("Rodada")
+    rotulos, fonte = (ROTULO_CURTO, 8) if len(resultados) <= 7 else (ROTULO_MINI, 7)
     for r in resultados:
-        a.text(r.rodada, 1, ROTULO_CURTO[r.ataque.acao.value], ha="center", va="center", fontsize=8,
+        a.text(r.rodada, 1, rotulos[r.ataque.acao.value], ha="center", va="center", fontsize=fonte,
                color=COR_TEXTO, bbox=dict(boxstyle="round", fc="#fde3d6", ec=COR_SCALPER))
-        a.text(r.rodada, 0, ROTULO_CURTO[r.defesa.acao.value], ha="center", va="center", fontsize=8,
+        a.text(r.rodada, 0, rotulos[r.defesa.acao.value], ha="center", va="center", fontsize=fonte,
                color=COR_TEXTO, bbox=dict(boxstyle="round", fc="#d6e6f9", ec=COR_PLATAFORMA))
 
     for linha in ax:
