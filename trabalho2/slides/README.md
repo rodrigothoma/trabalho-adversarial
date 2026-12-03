@@ -36,27 +36,6 @@ Ele inclui:
 - os contrafactuais (slide 8);
 - as propostas do LLM × regras da execução com Groq (slide 9).
 
-## Roteiro do vídeo (até 10 min)
+## Roteiro do vídeo
 
-| Slide | Conteúdo | Quem | Tempo |
-| :---: | :--- | :--- | :---: |
-| 1 | Capa | Rodrigo | 0:20 |
-| 2 | Escopo: do T1 ao T2, requisitos | Rodrigo | 0:50 |
-| 3 | Arquitetura e ciclo da rodada | Fade | 1:00 |
-| 4 | Ambiente: matriz tática × defesa (clicar em "Mostrar a escada") | Rodrigo | 1:00 |
-| 5 | Agente Scalper | Artur | 1:10 |
-| 6 | Agente Plataforma | Gabriel | 1:00 |
-| 7 | **Demo:** replay rodada a rodada e terminal | Fade | 1:50 |
-| 8 | Contrafactuais e pergunta central | Artur | 1:10 |
-| 9 | Modo LLM com guardrails | Fade | 0:50 |
-| 10 | Limitações e melhorias | Gabriel | 0:50 |
-| | **Total** | | **≈ 9:50** |
-
-**Demonstração da execução.** No slide 7, mostre o terminal rodando:
-
-```bash
-cd trabalho2
-uv run python -m flashsale --rodadas 12 --seed 42
-```
-
-As tabelas do `rich` aparecem rodada a rodada, com as justificativas. Depois, use o replay do slide para comentar as adaptações. Se quiser mostrar as evidências, abra `resultados/<execução>/relatorio.md` e o `evolucao.png`. Se o tempo apertar, use só o replay: ele lê o mesmo `eventos.jsonl`.
+O roteiro completo está em [`ROTEIRO.md`](ROTEIRO.md). Ele traz a ordem dos slides, quem fala, o tempo de cada trecho (10 min no total), as falas e os comandos da demonstração no terminal. As mesmas falas estão nas notas dos slides (tecla `S`).

@@ -13,7 +13,7 @@
 > **Pergunta central:** *Como as decisões de um agente influenciam o comportamento do adversário nas rodadas seguintes?*
 
 > 🎥 **Vídeo:** _(link após a gravação)_  
-> 🖥️ **Slides interativos:** [`slides/`](slides/) (Reveal.js, com o *replay* da execução canônica)  
+> 🖥️ **Slides interativos:** [`slides/`](slides/) (Reveal.js, com o *replay* da execução canônica) · [roteiro do vídeo](slides/ROTEIRO.md)  
 > 📊 **Evidências commitadas:** [`resultados/exemplo/`](resultados/exemplo/)
 
 ---
@@ -437,10 +437,10 @@ O histórico de commits de cada integrante pode ser conferido com `git log --aut
 
 | Integrante | Responsabilidade | Código | Testes / validação | Seções deste README | Vídeo (slides) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Fade Hassan Husein Kanaan** | Núcleo e integração: contratos entre os módulos, orquestrador das rodadas, agentes Agno + Groq, guardrails, evidências, relatório e CLI com contrafactuais | `flashsale/{contratos,config,orquestrador,llm,guardrails,evidencias,relatorio,fabrica,__main__}.py`, `agentes/stubs.py` | testes de contrato, do orquestrador, dos guardrails e de aceite dos módulos | 2, 3, 4, 6.1, 6.2, 6.3 e 6.5 | Arquitetura, demonstração e LLM com guardrails (slides 3, 7 e 9) |
+| **Fade Hassan Husein Kanaan** | Núcleo e integração: contratos entre os módulos, orquestrador das rodadas, agentes Agno + Groq, guardrails, evidências, relatório e CLI com contrafactuais | `flashsale/{contratos,config,orquestrador,llm,guardrails,evidencias,relatorio,fabrica,__main__}.py`, `agentes/stubs.py` | testes de contrato, do orquestrador, dos guardrails e de aceite dos módulos | 2, 3, 4, 6.1, 6.2, 6.3 e 6.5 | Arquitetura, demonstração no terminal e replay das rodadas 1–6, LLM com guardrails (slides 3, 7 e 9) |
 | **Rodrigo Thoma da Silva** | Ambiente: checkout simulado, população de humanos e bots, pipeline dos 4 modos de defesa, observações parciais e métricas de justiça e atrito | `flashsale/ambiente/{populacao,defesas,checkout}.py` | aceite do ambiente (`test_aceite_ambiente.py`); RNG por rodada e tempo de esgotamento corrigidos | 1, 5.1 e 6.4 (Ambiente) | Abertura, escopo e mecânica do ambiente (slides 1, 2 e 4) |
-| **Artur Wahlbrink Kraemer** | Agente Scalper: crenças com EMA, inferência da defesa por sinais, lucro esperado, desistência e sondagem, *tool* `estimar_lucro` e guardrail de saída | `flashsale/agentes/scalper.py` | `test_scalper_inferencia.py`, `test_scalper_regras.py`, `test_tempo_esgotamento_none.py` | 5.2 e 6.4 (Scalper) | Agente Scalper e contrafactuais (slides 5 e 8) |
-| **Gabriel Camargo Ortiz** | Agente Plataforma: escore de ameaça, escalada e redução, utilidade justiça × atrito × custo, *tool* `avaliar_ameaca` e guardrail de saída | `flashsale/agentes/plataforma.py` | `test_aceite_plataforma.py` (incluindo o teste de tráfego legítimo) e a calibração do limiar com 100 seeds | 5.3, 6.4 (Plataforma) e 7 | Agente Plataforma, limitações e encerramento (slides 6 e 10) |
+| **Artur Wahlbrink Kraemer** | Agente Scalper: crenças com EMA, inferência da defesa por sinais, lucro esperado, desistência e sondagem, *tool* `estimar_lucro` e guardrail de saída | `flashsale/agentes/scalper.py` | `test_scalper_inferencia.py`, `test_scalper_regras.py`, `test_tempo_esgotamento_none.py` | 5.2 e 6.4 (Scalper) | Agente Scalper, contrafactuais com demonstração no terminal (slides 5 e 8) |
+| **Gabriel Camargo Ortiz** | Agente Plataforma: escore de ameaça, escalada e redução, utilidade justiça × atrito × custo, *tool* `avaliar_ameaca` e guardrail de saída | `flashsale/agentes/plataforma.py` | `test_aceite_plataforma.py` (incluindo o teste de tráfego legítimo) e a calibração do limiar com 100 seeds | 5.3, 6.4 (Plataforma) e 7 | Agente Plataforma, replay das rodadas 7–12, limitações e encerramento (slides 6, 7 e 10) |
 
 ## 9. Declaração de uso de IA generativa
 

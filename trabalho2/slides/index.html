@@ -60,7 +60,7 @@ uv run python -m flashsale --modo llm</pre>
     <div style="font-size:0.75rem; color:#94a3b8; margin-top:1rem;">Universidade Federal do Pampa — Campus Alegrete</div>
   </div>
   <aside class="notes">
-    (Rodrigo, ~20 s) Olá! Este é o Trabalho 2 do grupo: transformamos em código o sistema que analisamos no Trabalho 1, a disputa entre um operador de scalper bots e a plataforma de e-commerce em uma flash sale.
+    (Rodrigo, 0:00–0:20) Olá! Somos Rodrigo, Fade, Artur e Gabriel. Neste Trabalho 2, transformamos em código o sistema adversarial que analisamos no Trabalho 1: a disputa entre um operador de scalper bots e uma plataforma de e-commerce durante uma flash sale.
   </aside>
 </section>
 
@@ -70,7 +70,6 @@ uv run python -m flashsale --modo llm</pre>
 <section>
   <div class="slide-header">
     <h2>Do modelo do T1 ao protótipo do T2</h2>
-    <span class="speaker-tag">Rodrigo Thoma</span>
   </div>
 
   <div class="grid-2">
@@ -103,7 +102,7 @@ uv run python -m flashsale --modo llm</pre>
     <div class="acoes acoes-plataforma"><strong>Ações da Plataforma:</strong> FIFO · rate limit por IP · fila + PoW + token · sorteio + 2FA <span class="text-muted">(DEFENSE_MODE 0–3 do T1)</span></div>
   </div>
   <aside class="notes">
-    (Rodrigo, ~50 s) Mantivemos o mesmo recorte do T1: só o endpoint de checkout. O Scalper quer o máximo de unidades para revender; a Plataforma quer vendê-las a humanos sem atrapalhar quem é legítimo. Cada um tem quatro ações principais, que são exatamente as táticas e os modos de defesa que modelamos no T1. À direita está o que o enunciado pede e onde cada item aparece no protótipo.
+    (Rodrigo, 0:20–1:10) Mantivemos o recorte do T1: o endpoint de checkout e a ameaça prioritária A1, o flood automatizado. De um lado, o Scalper quer comprar o máximo de unidades para revender, com 700 reais de margem por unidade. Do outro, a Plataforma quer que o estoque chegue a clientes legítimos, com pouco atrito e pouco custo. Em cada rodada, 300 pessoas disputam 100 unidades. O Scalper escolhe entre flood de um IP, proxies distribuídos, navegador headless, identidades reais ou desistir. A Plataforma escolhe entre FIFO, rate limit, fila com prova de trabalho e sorteio com 2FA, os mesmos quatro modos de defesa do T1. À direita estão os requisitos do enunciado, e ao longo da apresentação mostramos onde cada um aparece.
   </aside>
 </section>
 
@@ -113,7 +112,6 @@ uv run python -m flashsale --modo llm</pre>
 <section>
   <div class="slide-header">
     <h2>Arquitetura: um ciclo, informação parcial</h2>
-    <span class="speaker-tag">Fade Kanaan</span>
   </div>
 
   <div class="grid-60-40">
@@ -143,7 +141,7 @@ uv run python -m flashsale --modo llm</pre>
     </div>
   </div>
   <aside class="notes">
-    (Fade, ~60 s) O núcleo é um orquestrador que roda o ciclo do enunciado. Os dois agentes decidem ao mesmo tempo, como no jogo 2x2 do T1. O ambiente executa o checkout e devolve respostas HTTP. O ponto central é a observabilidade parcial: o Scalper só vê as respostas das próprias requisições e os avisos públicos, e a Plataforma só vê telemetria agregada. Ninguém vê a decisão do outro; cada um precisa inferir. Tudo é registrado em JSONL. Dividimos o trabalho por contratos: cada colega implementou seu módulo contra as interfaces de contratos.py.
+    (Fade, 1:10–2:10) A arquitetura tem um orquestrador que roda o ciclo pedido no enunciado. Primeiro, os dois agentes aplicam ao mesmo tempo a decisão que tomaram na rodada anterior. Ninguém vê a jogada do outro, como no jogo 2x2 do T1. Depois, o ambiente executa o checkout e responde com códigos HTTP. Então vem o ponto mais importante: a observação é parcial. O Scalper só vê as respostas às próprias requisições e os avisos públicos da loja. A Plataforma só vê telemetria agregada e nunca sabe quem é bot, e um teste automatizado garante isso. Por fim, cada lado decide a próxima rodada a partir do que viu. Para dividir o trabalho, eu escrevi os contratos e um esqueleto que já rodava com stubs, e cada colega implementou o seu módulo contra essas interfaces. Tudo fica registrado em JSONL, num relatório e em gráficos.
   </aside>
 </section>
 
@@ -153,7 +151,6 @@ uv run python -m flashsale --modo llm</pre>
 <section>
   <div class="slide-header">
     <h2>Ambiente: a eficácia emerge da mecânica</h2>
-    <span class="speaker-tag">Rodrigo Thoma</span>
   </div>
 
   <div class="grid-60-40">
@@ -180,7 +177,7 @@ uv run python -m flashsale --modo llm</pre>
     </div>
   </div>
   <aside class="notes">
-    (Rodrigo, ~70 s) O ambiente gera, por rodada, 300 humanos e os bots da tática escolhida, cada um com IP, conta, CPF, tempo de chegada, se executa JS e se tem 2FA. Os quatro modos de defesa são um pipeline sobre essas propriedades. Esta matriz mostra quantas unidades os bots levam em cada combinação, medida em 30 seeds. [clicar em "Mostrar a escada"] Cada defesa resolve a tática anterior e é contornada pela seguinte; é essa escada que dá motivo para os dois lados se adaptarem. Embaixo está o custo: o atrito para humanos legítimos sobe de 0 para cerca de 20%.
+    (Rodrigo, 2:10–3:10) O ambiente gera, a cada rodada, os 300 clientes e os bots da tática escolhida. Cada requisição tem IP, conta, CPF, tempo de chegada, se executa JavaScript e se tem 2FA. As defesas são um pipeline sobre essas propriedades: o rate limit conta requisições por IP, a fila manda quem não executa JavaScript para a sala de espera e o sorteio limita uma unidade por CPF e exige 2FA. Esta matriz não foi digitada: ela foi medida rodando o ambiente em 30 seeds. [CLICAR em "Mostrar a escada"] Cada defesa barra a tática anterior, mas é contornada pela seguinte. O rate limit pega o flood, mas não os proxies. A fila pega os proxies, mas o headless passa em parte. O sorteio pega o headless, mas as identidades reais continuam passando. E vejam a última linha: o atrito para os clientes sobe de zero para 20%. É essa escada que dá motivo para os dois lados se adaptarem.
   </aside>
 </section>
 
@@ -190,7 +187,6 @@ uv run python -m flashsale --modo llm</pre>
 <section>
   <div class="slide-header">
     <h2>Agente Scalper: inferir a defesa pelos sinais</h2>
-    <span class="speaker-tag">Artur Kraemer</span>
   </div>
 
   <div class="grid-2">
@@ -228,7 +224,7 @@ uv run python -m flashsale --modo llm</pre>
     </div>
   </div>
   <aside class="notes">
-    (Artur, ~70 s) O Scalper não vê a defesa; ele infere. Guarda uma crença de quantas unidades cada tática rende, atualizada por média móvel. Os sinais HTTP formam uma hipótese: muitos 429 indicam rate limit; 302 e o aviso de PoW indicam fila; 401 e os avisos de sorteio indicam verificação de identidade. A hipótese penaliza as táticas que aquela defesa pega, e ele escolhe a de maior lucro esperado. Se nenhuma dá lucro, desiste, mas depois de duas rodadas parado sonda de novo, porque a defesa pode ter relaxado. Toda decisão sai com uma justificativa que cita o sinal, como esta da rodada 2.
+    (Artur, 3:10–4:20) O Scalper não sabe qual defesa está ativa: ele infere. Para cada tática, guarda uma crença de quantas unidades ela rende, atualizada por média móvel a cada rodada. Os sinais HTTP viram uma hipótese, como mostra esta tabela. Muitos 429 com Retry-After indicam rate limit. Um 302 com o aviso de sala de espera indica fila. Um 401 com os avisos de sorteio indica verificação de identidade. A hipótese penaliza as táticas que aquela defesa pega, e ele escolhe a de maior lucro esperado: as unidades estimadas vezes 700, menos o custo da tática. Se nenhuma dá lucro, ele desiste, que é a decisão econômica do T1. Mas, depois de duas rodadas parado, ele sonda com o flood, que é barato, para ver se a defesa relaxou. Cada decisão sai com uma justificativa, como esta, real, da rodada 2: 1.995 respostas 429 levaram à hipótese de rate limit e à troca para os proxies.
   </aside>
 </section>
 
@@ -238,7 +234,6 @@ uv run python -m flashsale --modo llm</pre>
 <section>
   <div class="slide-header">
     <h2>Agente Plataforma: escalar, manter ou reduzir</h2>
-    <span class="speaker-tag">Gabriel Ortiz</span>
   </div>
 
   <div class="grid-2">
@@ -269,7 +264,7 @@ uv run python -m flashsale --modo llm</pre>
     </div>
   </div>
   <aside class="notes">
-    (Gabriel, ~60 s) A Plataforma não sabe quem é bot. Ela vê telemetria: concentração por IP, fração de datacenter, contas novas, vendas suspeitas e quantas respostas o modo atual bloqueou. Com isso classifica a situação em três estados. Ameaça ativa faz subir de nível; ameaça contida mantém; e, sem ameaça por duas rodadas, ela reduz a defesa, porque defesa forte tem custo e atrapalha humanos. Calibramos o limiar de 35% rodando o cenário sem bots em 100 seeds, para não escalar contra clientes legítimos.
+    (Gabriel, 4:20–5:20) A Plataforma também não vê a tática, só telemetria: a concentração no IP mais ativo, o tráfego de datacenter, as contas novas, as vendas suspeitas e quantas respostas o modo atual bloqueou. Isso vira um escore com estes pesos, e a política classifica a situação em três estados. Com 35% ou mais de vendas suspeitas, a ameaça é ativa e ela sobe pelo menos um nível. Se a defesa atual está trabalhando, com muitas intervenções, ela mantém o modo. E, depois de duas rodadas sem ameaça, ela reduz um nível, porque defesa forte custa caro e atrapalha os clientes. Calibramos o limiar de 35% rodando o cenário sem nenhum bot em 100 seeds. O pior caso foi 31%, então ela não escala contra tráfego legítimo. Esta justificativa é da rodada 1: 87% do tráfego num IP de datacenter e 100% de vendas suspeitas levaram ao rate limit.
   </aside>
 </section>
 
@@ -279,7 +274,6 @@ uv run python -m flashsale --modo llm</pre>
 <section id="slide-replay">
   <div class="slide-header">
     <h2>Execução canônica, rodada a rodada</h2>
-    <span class="speaker-tag">Fade Kanaan</span>
   </div>
 
   <div class="replay">
@@ -324,8 +318,8 @@ uv run python -m flashsale --modo llm</pre>
     </div>
   </div>
   <aside class="notes">
-    (Fade, ~120 s) Este é o replay da execução canônica: 12 rodadas, seed 42, regras explícitas, com os dados lidos do eventos.jsonl. [avançar] Na rodada 1, o flood leva as 100 unidades; a Plataforma vê 87% do tráfego num IP de datacenter e liga o rate limit. Como as jogadas são simultâneas, a reação aparece uma rodada depois. Na 2, o Scalper vê 1.995 respostas 429 e troca para proxies; na 3, os proxies passam; a Plataforma vê vendas suspeitas com tráfego disperso e vai para a fila; o Scalper lê o aviso de PoW e vai para headless; a Plataforma vai para o sorteio; restam as identidades reais. [avançar até 8–10] Daqui para frente acontece algo que o T1 não previa: sem ameaça visível, a Plataforma reduz para a fila para economizar; o Scalper percebe pelo aviso e volta ao headless, mais barato; a Plataforma detecta e volta ao sorteio. A disputa oscila e não converge.
-    Para a demo ao vivo: no terminal, uv run python -m flashsale --rodadas 12.
+    (Fade, 5:20–6:40) [TERMINAL] Agora, o protótipo rodando: uv run python -m flashsale, com 12 rodadas e seed 42. Em cada rodada aparecem as decisões com justificativa, o que cada lado observou e a linha de adaptação. Na rodada 1, o flood levou as 100 unidades, e a Plataforma, vendo o IP concentrado, muda para rate limit. Na rodada 2, o Scalper recebe 1.995 respostas 429 e troca para proxies. [VOLTAR AO SLIDE 7] No replay dá para acompanhar melhor, com os mesmos dados do eventos.jsonl. [AVANÇAR até a rodada 6] Os proxies passam pelo rate limit. A Plataforma vê vendas suspeitas com tráfego disperso e sobe para a fila. O Scalper lê o aviso de prova de trabalho e muda para o headless, que leva 34 unidades. A Plataforma vai para o sorteio, e ao Scalper só restam as identidades reais. Reparem no atraso de uma rodada: cada lado reage à jogada anterior do outro. É a corrida armamentista do T1, agora sem roteiro.
+    <br><br>(Gabriel, 6:40–7:20) [AVANÇAR da rodada 7 à 12] Daqui em diante aparece algo que o T1 não previa. Nas rodadas 7 e 8, a Plataforma quase não vê vendas suspeitas, porque as identidades reais parecem clientes legítimos. Depois de dois sinais normais, ela reduz para a fila, para economizar. O Scalper percebe na hora, pelo aviso, e volta ao headless, que é mais barato. Na rodada 10, as vendas suspeitas sobem para 38% e a Plataforma volta ao sorteio. A disputa não converge: ela fica oscilando.
   </aside>
 </section>
 
@@ -335,7 +329,6 @@ uv run python -m flashsale --modo llm</pre>
 <section>
   <div class="slide-header">
     <h2>A adaptação é real? Desligue um lado e veja o outro</h2>
-    <span class="speaker-tag">Artur Kraemer</span>
   </div>
 
   <div id="contrafactuais"></div>
@@ -351,7 +344,7 @@ uv run python -m flashsale --modo llm</pre>
     </div>
   </div>
   <aside class="notes">
-    (Artur, ~70 s) Para mostrar que não há roteiro, rodamos a mesma seed desligando a adaptação de um dos lados. Cada linha mostra as 12 táticas e os 12 modos. Com a Plataforma fixa em FIFO, o Scalper faz flood nas 12 rodadas: nada o força a mudar. Com a Plataforma fixa no sorteio, ele pula etapas e vai direto às identidades reais. Com o Scalper fixo no flood, a Plataforma para no rate limit e gasta 5.500 reais em vez de 43 mil. Então a resposta à pergunta central é: cada lado muda porque o outro mudou o que ele observa. E a defesa não elimina o ataque; ela o torna caro, como concluímos no T1.
+    (Artur, 7:20–8:30) Como saber que isso não é roteiro? Rodamos a mesma seed desligando a adaptação de um dos lados. [TERMINAL] Aqui, a Plataforma fica fixa em FIFO, e o Scalper mantém o flood em todas as rodadas, porque nada o obriga a mudar. [VOLTAR AO SLIDE 8] Na tabela, cada faixa mostra as táticas e os modos, rodada a rodada. Contra o sorteio fixo, ele pula etapas e vai direto para as identidades reais. Com o Scalper fixo no flood, a Plataforma para no rate limit e gasta 5.500 reais, em vez de 43 mil. Então, respondendo à pergunta central: as decisões de um agente influenciam o outro pelo que o outro passa a observar. Cada lado muda porque o outro mudou. E a defesa não elimina o ataque: o lucro do Scalper por rodada cai de 70 mil para poucos mil reais, mas o custo e o atrito da defesa sobem.
   </aside>
 </section>
 
@@ -361,7 +354,6 @@ uv run python -m flashsale --modo llm</pre>
 <section>
   <div class="slide-header">
     <h2>Modo LLM: Agno + Groq, com as regras como guardrail</h2>
-    <span class="speaker-tag">Fade Kanaan</span>
   </div>
 
   <div class="fluxo">
@@ -388,7 +380,7 @@ uv run python -m flashsale --modo llm</pre>
     </div>
   </div>
   <aside class="notes">
-    (Fade, ~50 s) Com --modo llm, cada agente vira um Agent do Agno usando Groq. O LLM recebe a observação, chama a tool do agente e devolve uma decisão estruturada. Antes, um guardrail de entrada barra injeção de prompt; isso importa aqui porque o Scalper lê avisos escritos pelo adversário. Depois, as regras explícitas do agente validam a proposta; se ela violar orçamento ou pular etapas sem evidência, vale a decisão das regras, e isso fica registrado. A tabela mostra uma execução real: proposta do LLM, recomendação das regras e o resultado.
+    (Fade, 8:30–9:10) Os agentes também podem decidir com LLM. Com a opção modo llm, cada um vira um Agent do Agno usando o Groq. O LLM recebe a observação, chama a tool do próprio agente e devolve uma decisão estruturada. Antes, um guardrail barra injeção de prompt, o que importa aqui, porque o Scalper lê avisos escritos pelo adversário. Depois, as regras do agente validam a proposta. Se ela violar o orçamento ou pular etapas, vale a regra, e isso fica registrado. Nesta execução real, as 14 propostas foram aceitas e coincidiram com as regras.
   </aside>
 </section>
 
@@ -398,7 +390,6 @@ uv run python -m flashsale --modo llm</pre>
 <section>
   <div class="slide-header">
     <h2>Limitações, risco residual e próximos passos</h2>
-    <span class="speaker-tag">Gabriel Ortiz</span>
   </div>
 
   <div class="grid-3">
@@ -437,7 +428,7 @@ uv run python -m flashsale --modo llm</pre>
     Código, evidências e análise: <code>trabalho2/README.md</code> · Obrigado!
   </div>
   <aside class="notes">
-    (Gabriel, ~50 s) Limitações: é uma simulação em processo, os custos são ilustrativos e o A3 ficou de fora. O risco residual é o mesmo do T1: identidades reais passam pelas verificações. Do lado dos agentes, no modo LLM a Plataforma só pode confirmar a decisão das regras, e o Groq gratuito limita o ritmo. Como próximos passos: mais seeds, uma API de teste e aprendizado por reforço comparado com esta política. Obrigado!
+    (Gabriel, 9:10–10:00) Para fechar, as limitações. É uma simulação em processo, sem carga real, e os custos são ilustrativos. O risco residual é o mesmo do T1: identidades reais passam pelas verificações e seguem levando de 16 a 24 unidades por rodada. No modo LLM, o guardrail da Plataforma só aceita a decisão das regras, então o LLM dela não tem autonomia de fato. Como próximos passos, queremos rodar muitas seeds, testar contra uma API real e comparar esta política com aprendizado por reforço. O código, as evidências e a análise estão no repositório. Obrigado!
   </aside>
 </section>
 
