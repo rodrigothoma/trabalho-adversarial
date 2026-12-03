@@ -2,7 +2,7 @@
 
 Servem para o pipeline rodar de ponta a ponta antes dos módulos reais ficarem
 prontos e como exemplo de como cumprir os contratos. Cada integrante substitui
-o seu stub pela implementação real (ver TAREFAS.md):
+o seu stub pela implementação real (ver README, seção 8):
 
     AmbienteStub   -> flashsale/ambiente/        (Rodrigo)
     ScalperStub    -> flashsale/agentes/scalper.py    (Artur)

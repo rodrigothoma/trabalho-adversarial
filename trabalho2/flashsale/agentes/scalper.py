@@ -1,6 +1,6 @@
 """Agente Scalper (atacante) — operador de scalper bots.
 
-RESPONSÁVEL: Artur (ver TAREFAS.md, seção "Artur — Agente Scalper").
+RESPONSÁVEL: Artur (ver README, seção 5.2).
 
 ``inferir_defesa`` implementa a regra "sinal → hipótese": ela olha SÓ o que o
 Scalper observa (status, cabeçalhos, redirecionamentos e avisos públicos),
@@ -138,7 +138,7 @@ def _reais(valor: float) -> str:
 class AgenteScalperAdaptativo:
     """Operador de scalper bots que infere a defesa e maximiza o lucro esperado.
 
-    Regras explícitas (TAREFAS.md §2):
+    Regras explícitas (README, seção 5.2):
       * memória = observações recebidas;
       * crença de unidades por tática, atualizada por média móvel (α = 0,6);
       * hipótese sobre a defesa vinda de ``inferir_defesa`` (só sinais externos),
