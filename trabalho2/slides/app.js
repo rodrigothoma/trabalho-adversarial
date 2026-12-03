@@ -27,7 +27,7 @@
   const traduzir = (txt) =>
     Object.entries({ ...TAT, ...DEF }).reduce((t, [k, v]) => t.split(k).join(v), txt);
 
-  // ---------------------------------------------------------------- Slide 4: matriz
+  // ---------------------------------------------------------------- Slide 3: matriz
   function montarMatriz() {
     const m = D.matriz;
     let h = `<table class="matriz"><thead><tr><th class="linha">Tática ↓ / Defesa →</th>`;
@@ -83,7 +83,7 @@
     $("btn-escada-reset").onclick = limpar;
   }
 
-  // ---------------------------------------------------------------- Slides 5 e 6: justificativas reais
+  // ---------------------------------------------------------------- Slides 7 e 9: justificativas reais
   function montarJustificativas() {
     const r1 = D.canonica[1];
     if (r1) $("just-scalper").textContent = traduzir(r1.proxScalper.justificativa.split(" Melhor alternativa")[0]);
@@ -98,7 +98,7 @@
       .join("");
   }
 
-  // ---------------------------------------------------------------- Slide 7: replay
+  // ---------------------------------------------------------------- Slide 5: replay
   function montarReplay() {
     const R = D.canonica;
     let atual = 0;
@@ -209,7 +209,7 @@
       Object.entries(COR_DEF).map(([k, c]) => `<span><i style="background:${c}"></i>${DEF[k]}</span>`).join("");
   }
 
-  // ---------------------------------------------------------------- Slide 9: LLM × regras
+  // ---------------------------------------------------------------- Slide 6: LLM × regras
   function montarLLM() {
     const L = D.llm || [];
     if (!L.length) {

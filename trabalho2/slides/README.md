@@ -31,10 +31,10 @@ uv run python slides/gerar_dados.py
 
 Ele inclui:
 
-- as 12 rodadas da execução canônica (replay do slide 7);
-- a matriz tática × defesa, medida rodando o ambiente em 30 seeds (slide 4);
+- as 12 rodadas da execução canônica (replay do slide 5);
+- a matriz tática × defesa, medida rodando o ambiente em 30 seeds (slide 3);
 - os contrafactuais (slide 8);
-- as propostas do LLM × regras da execução com Groq (slide 9).
+- as propostas do LLM × regras da execução com Groq (slide 6).
 
 ## Roteiro do vídeo
 
