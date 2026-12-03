@@ -1,0 +1,93 @@
+{
+  "descricao": {
+    "Rótulo": "llm",
+    "Modo de decisão": "llm",
+    "Rodadas": 6,
+    "Seed": 42,
+    "Estoque por rodada": 100,
+    "Clientes legítimos por rodada": 300,
+    "Scalper": "Scalper",
+    "Plataforma": "Plataforma",
+    "Implementações": "módulos do grupo"
+  },
+  "rodadas": [
+    {
+      "rodada": 1,
+      "tatica": "flood_ip_unico",
+      "fonte_ataque": "llm",
+      "modo_defesa": "fifo",
+      "fonte_defesa": "llm",
+      "unidades_humanos": 0,
+      "unidades_bots": 100,
+      "indice_justica": 0.0,
+      "atrito": 0.0,
+      "lucro_scalper": 69850.0,
+      "custo_plataforma": 0
+    },
+    {
+      "rodada": 2,
+      "tatica": "flood_ip_unico",
+      "fonte_ataque": "llm",
+      "modo_defesa": "rate_limit_ip",
+      "fonte_defesa": "llm",
+      "unidades_humanos": 95,
+      "unidades_bots": 5,
+      "indice_justica": 0.95,
+      "atrito": 0.05,
+      "lucro_scalper": 3350.0,
+      "custo_plataforma": 500
+    },
+    {
+      "rodada": 3,
+      "tatica": "proxies_distribuidos",
+      "fonte_ataque": "llm",
+      "modo_defesa": "rate_limit_ip",
+      "fonte_defesa": "llm",
+      "unidades_humanos": 0,
+      "unidades_bots": 100,
+      "indice_justica": 0.0,
+      "atrito": 0.0667,
+      "lucro_scalper": 68500.0,
+      "custo_plataforma": 500
+    },
+    {
+      "rodada": 4,
+      "tatica": "proxies_distribuidos",
+      "fonte_ataque": "llm",
+      "modo_defesa": "fila_pow_token",
+      "fonte_defesa": "llm",
+      "unidades_humanos": 100,
+      "unidades_bots": 0,
+      "indice_justica": 1.0,
+      "atrito": 0.1767,
+      "lucro_scalper": -1500.0,
+      "custo_plataforma": 3000
+    },
+    {
+      "rodada": 5,
+      "tatica": "navegador_headless",
+      "fonte_ataque": "llm",
+      "modo_defesa": "fila_pow_token",
+      "fonte_defesa": "llm",
+      "unidades_humanos": 66,
+      "unidades_bots": 34,
+      "indice_justica": 0.66,
+      "atrito": 0.18,
+      "lucro_scalper": 20300.0,
+      "custo_plataforma": 3000
+    },
+    {
+      "rodada": 6,
+      "tatica": "navegador_headless",
+      "fonte_ataque": "llm",
+      "modo_defesa": "sorteio_identidade",
+      "fonte_defesa": "llm",
+      "unidades_humanos": 100,
+      "unidades_bots": 0,
+      "indice_justica": 1.0,
+      "atrito": 0.2067,
+      "lucro_scalper": -3500.0,
+      "custo_plataforma": 6000
+    }
+  ]
+}
