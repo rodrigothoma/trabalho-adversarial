@@ -39,22 +39,13 @@
       <span class="cor-scalper">Scalper</span> contra <span class="cor-plataforma">Plataforma</span>, em rodadas adaptativas
     </h2>
 
-    <div class="grid-2" style="gap:1rem;">
-      <div class="card" style="background:#f8fafc;">
-        <div class="mini-titulo">Integrantes</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.45rem; font-size:0.9rem;">
-          <div>Rodrigo Thoma da Silva</div>
-          <div>Fade Kanaan</div>
-          <div>Artur Wahlbrink Kraemer</div>
-          <div>Gabriel Camargo Ortiz</div>
-        </div>
-      </div>
-      <div class="card" style="background:#0f172a; color:#e2e8f0;">
-        <div class="mini-titulo" style="color:#94a3b8;">Para rodar</div>
-        <pre class="terminal">cd trabalho2 &amp;&amp; uv sync
-uv run python -m flashsale --rodadas 12
-uv run python -m flashsale --experimentos
-uv run python -m flashsale --modo llm</pre>
+    <div class="card" style="background:#f8fafc;">
+      <div class="mini-titulo">Integrantes</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:0.45rem; font-size:0.9rem;">
+        <div>Rodrigo Thoma da Silva</div>
+        <div>Fade Kanaan</div>
+        <div>Artur Wahlbrink Kraemer</div>
+        <div>Gabriel Camargo Ortiz</div>
       </div>
     </div>
     <div style="font-size:0.75rem; color:#94a3b8; margin-top:1rem;">Universidade Federal do Pampa — Campus Alegrete</div>
@@ -319,7 +310,7 @@ uv run python -m flashsale --modo llm</pre>
   </div>
   <aside class="notes">
     (Fade, 5:20–6:40) [TERMINAL] Agora, o protótipo rodando: uv run python -m flashsale, com 12 rodadas e seed 42. Em cada rodada aparecem as decisões com justificativa, o que cada lado observou e a linha de adaptação. Na rodada 1, o flood levou as 100 unidades, e a Plataforma, vendo o IP concentrado, muda para rate limit. Na rodada 2, o Scalper recebe 1.995 respostas 429 e troca para proxies. [VOLTAR AO SLIDE 7] No replay dá para acompanhar melhor, com os mesmos dados do eventos.jsonl. [AVANÇAR até a rodada 6] Os proxies passam pelo rate limit. A Plataforma vê vendas suspeitas com tráfego disperso e sobe para a fila. O Scalper lê o aviso de prova de trabalho e muda para o headless, que leva 34 unidades. A Plataforma vai para o sorteio, e ao Scalper só restam as identidades reais. Reparem no atraso de uma rodada: cada lado reage à jogada anterior do outro. É a corrida armamentista do T1, agora sem roteiro.
-    <br><br>(Gabriel, 6:40–7:20) [AVANÇAR da rodada 7 à 12] Daqui em diante aparece algo que o T1 não previa. Nas rodadas 7 e 8, a Plataforma quase não vê vendas suspeitas, porque as identidades reais parecem clientes legítimos. Depois de dois sinais normais, ela reduz para a fila, para economizar. O Scalper percebe na hora, pelo aviso, e volta ao headless, que é mais barato. Na rodada 10, as vendas suspeitas sobem para 38% e a Plataforma volta ao sorteio. A disputa não converge: ela fica oscilando.
+    <br><br>(Gabriel, 6:40–7:20) [ANTES DE GRAVAR: clicar na rodada 6 da linha do tempo do replay] [AVANÇAR da rodada 7 à 12] Daqui em diante aparece algo que o T1 não previa. Nas rodadas 7 e 8, a Plataforma quase não vê vendas suspeitas, porque as identidades reais parecem clientes legítimos. Depois de dois sinais normais, ela reduz para a fila, para economizar. O Scalper percebe na hora, pelo aviso, e volta ao headless, que é mais barato. Na rodada 10, as vendas suspeitas sobem para 38% e a Plataforma volta ao sorteio. A disputa não converge: ela fica oscilando.
   </aside>
 </section>
 
@@ -344,7 +335,9 @@ uv run python -m flashsale --modo llm</pre>
     </div>
   </div>
   <aside class="notes">
-    (Artur, 7:20–8:30) Como saber que isso não é roteiro? Rodamos a mesma seed desligando a adaptação de um dos lados. [TERMINAL] Aqui, a Plataforma fica fixa em FIFO, e o Scalper mantém o flood em todas as rodadas, porque nada o obriga a mudar. [VOLTAR AO SLIDE 8] Na tabela, cada faixa mostra as táticas e os modos, rodada a rodada. Contra o sorteio fixo, ele pula etapas e vai direto para as identidades reais. Com o Scalper fixo no flood, a Plataforma para no rate limit e gasta 5.500 reais, em vez de 43 mil. Então, respondendo à pergunta central: as decisões de um agente influenciam o outro pelo que o outro passa a observar. Cada lado muda porque o outro mudou. E a defesa não elimina o ataque: o lucro do Scalper por rodada cai de 70 mil para poucos mil reais, mas o custo e o atrito da defesa sobem.
+    (Artur, 7:20–7:30) Como saber que isso não é roteiro? Rodamos a mesma seed desligando a adaptação de um dos lados.
+    <br><br>(Fade, 7:30–7:50) [TERMINAL] Aqui, a Plataforma fica fixa em FIFO durante cinco rodadas. Em todas elas, o Scalper mantém o flood: sem uma defesa que reaja, nada o obriga a mudar.
+    <br><br>(Artur, 7:50–8:30) Na tabela, cada faixa mostra as táticas e os modos, rodada a rodada. Contra a Plataforma fixa em FIFO, o Scalper nunca muda. Contra o sorteio fixo, ele pula etapas e vai direto para as identidades reais. Com o Scalper fixo no flood, a Plataforma para no rate limit e gasta 5.500 reais, em vez de 43 mil. Então, respondendo à pergunta central: as decisões de um agente influenciam o outro pelo que o outro passa a observar. Cada lado muda porque o outro mudou. E a defesa não elimina o ataque: o lucro do Scalper por rodada cai de 70 mil para poucos mil reais, mas o custo e o atrito da defesa sobem.
   </aside>
 </section>
 
@@ -443,7 +436,7 @@ uv run python -m flashsale --modo llm</pre>
   Reveal.initialize({
     hash: true,
     slideNumber: 'c/t',
-    controls: true,
+    controls: false,
     progress: true,
     center: true,
     transition: 'slide',

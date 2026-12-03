@@ -1,14 +1,14 @@
 # Roteiro do vídeo — Trabalho 2 (≈ 10 min)
 
-Os nomes não aparecem nos slides; coloquem na edição quando cada pessoa começar a falar. As falas também estão nas notas de cada slide (tecla `S` abre a janela do apresentador).
+Cada integrante grava a sua parte separadamente, só com os slides. Os trechos de terminal ficam com o Fade e entram na edição nos pontos marcados com **[TERMINAL]**. Os nomes não aparecem nos slides: coloquem na edição quando cada pessoa começar a falar. As falas também estão nas notas de cada slide (tecla `S` abre a janela do apresentador).
 
 ## Resumo por integrante
 
 | Integrante | Slides | Tempo total |
 | :--- | :--- | :---: |
 | Rodrigo | 1, 2, 4 | 2:10 |
-| Fade | 3, 7, 9 (com o terminal) | 3:00 |
-| Artur | 5, 8 (com o terminal) | 2:20 |
+| Fade | 3, 7, 8, 9 e os 2 trechos de terminal | 3:20 |
+| Artur | 5, 8 | 2:00 |
 | Gabriel | 6, 7, 10 (7: rodadas 7 a 12) | 2:30 |
 | **Total** | 10 slides | **10:00** |
 
@@ -24,11 +24,13 @@ Os nomes não aparecem nos slides; coloquem na edição quando cada pessoa come�
 | 6 | 4:20–5:20 | 6. Agente Plataforma | Gabriel |
 | 7 | 5:20–6:40 | 7. Demonstração: terminal e replay (rodadas 1 a 6) | Fade |
 | 8 | 6:40–7:20 | 7. Demonstração: replay (rodadas 7 a 12) | Gabriel |
-| 9 | 7:20–8:30 | 8. Contrafactuais e pergunta central | Artur |
-| 10 | 8:30–9:10 | 9. Modo LLM e guardrails | Fade |
-| 11 | 9:10–10:00 | 10. Limitações e melhorias | Gabriel |
+| 9 | 7:20–7:30 | 8. Contrafactuais (abertura) | Artur |
+| 10 | 7:30–7:50 | 8. Contrafactual no terminal | Fade |
+| 11 | 7:50–8:30 | 8. Contrafactuais e pergunta central | Artur |
+| 12 | 8:30–9:10 | 9. Modo LLM e guardrails | Fade |
+| 13 | 9:10–10:00 | 10. Limitações e melhorias | Gabriel |
 
-## Preparação da demonstração (antes de gravar)
+## Demonstração no terminal (Fade)
 
 ```bash
 cd trabalho2
@@ -37,13 +39,13 @@ clear
 ```
 
 - Terminal com fonte grande e janela larga (≥ 140 colunas), para as tabelas não quebrarem.
-- Gravem os trechos de terminal à parte e encaixem na edição, nos pontos marcados com **[TERMINAL]**.
+- Os trechos de terminal são gravados à parte pelo Fade e encaixados na edição, nos pontos marcados com **[TERMINAL]**.
 - Slides: abrir `slides/index.html` em tela cheia (`F`). Antes de gravar o slide 7, clicar em **↺ Início** no replay.
 
-| Quem | Momento | Comando | O que mostrar |
+| Trecho | Momento | Comando | O que mostrar |
 | :--- | :--- | :--- | :--- |
-| Fade | slide 7 | `uv run python -m flashsale --rodadas 12 --seed 42` | Rolar até as rodadas 1 e 2: tabela de decisões, "Scalper observa" com `429: 1995` e a linha "Adaptação após a rodada 2: Scalper flood_ip_unico → proxies_distribuidos". |
-| Artur | slide 8 | `COLUMNS=150 uv run python -m flashsale --rodadas 5 --defensor-estatico fifo \| grep "Adaptação após"` | Cinco linhas com "Scalper flood_ip_unico (mantém)": sem defesa que reaja, o Scalper não muda. |
+| 1 | slide 7 (5:20) | `uv run python -m flashsale --rodadas 12 --seed 42` | Rolar até as rodadas 1 e 2: tabela de decisões, "Scalper observa" com `429: 1995` e a linha "Adaptação após a rodada 2: Scalper flood_ip_unico → proxies_distribuidos". |
+| 2 | slide 8 (7:30) | `COLUMNS=150 uv run python -m flashsale --rodadas 5 --defensor-estatico fifo \| grep "Adaptação após"` | Cinco linhas com "Scalper flood_ip_unico (mantém)": sem defesa que reaja, o Scalper não muda. |
 
 Se der algum problema no terminal, o replay do slide 7 e a tabela do slide 8 usam os mesmos dados da execução commitada em `resultados/exemplo/`.
 
@@ -81,11 +83,19 @@ A Plataforma também não vê a tática, só telemetria: a concentração no IP 
 
 ### Slide 7 — Demonstração: replay (rodadas 7 a 12) · **Gabriel** · 6:40–7:20
 
-[AVANÇAR da rodada 7 à 12] Daqui em diante aparece algo que o T1 não previa. Nas rodadas 7 e 8, a Plataforma quase não vê vendas suspeitas, porque as identidades reais parecem clientes legítimos. Depois de dois sinais normais, ela reduz para a fila, para economizar. O Scalper percebe na hora, pelo aviso, e volta ao headless, que é mais barato. Na rodada 10, as vendas suspeitas sobem para 38% e a Plataforma volta ao sorteio. A disputa não converge: ela fica oscilando.
+[ANTES DE GRAVAR: clicar na rodada 6 da linha do tempo do replay] [AVANÇAR da rodada 7 à 12] Daqui em diante aparece algo que o T1 não previa. Nas rodadas 7 e 8, a Plataforma quase não vê vendas suspeitas, porque as identidades reais parecem clientes legítimos. Depois de dois sinais normais, ela reduz para a fila, para economizar. O Scalper percebe na hora, pelo aviso, e volta ao headless, que é mais barato. Na rodada 10, as vendas suspeitas sobem para 38% e a Plataforma volta ao sorteio. A disputa não converge: ela fica oscilando.
 
-### Slide 8 — Contrafactuais e pergunta central · **Artur** · 7:20–8:30
+### Slide 8 — Contrafactuais (abertura) · **Artur** · 7:20–7:30
 
-Como saber que isso não é roteiro? Rodamos a mesma seed desligando a adaptação de um dos lados. [TERMINAL] Aqui, a Plataforma fica fixa em FIFO, e o Scalper mantém o flood em todas as rodadas, porque nada o obriga a mudar. [VOLTAR AO SLIDE 8] Na tabela, cada faixa mostra as táticas e os modos, rodada a rodada. Contra o sorteio fixo, ele pula etapas e vai direto para as identidades reais. Com o Scalper fixo no flood, a Plataforma para no rate limit e gasta 5.500 reais, em vez de 43 mil. Então, respondendo à pergunta central: as decisões de um agente influenciam o outro pelo que o outro passa a observar. Cada lado muda porque o outro mudou. E a defesa não elimina o ataque: o lucro do Scalper por rodada cai de 70 mil para poucos mil reais, mas o custo e o atrito da defesa sobem.
+Como saber que isso não é roteiro? Rodamos a mesma seed desligando a adaptação de um dos lados.
+
+### Slide 8 — Contrafactual no terminal · **Fade** · 7:30–7:50
+
+[TERMINAL] Aqui, a Plataforma fica fixa em FIFO durante cinco rodadas. Em todas elas, o Scalper mantém o flood: sem uma defesa que reaja, nada o obriga a mudar.
+
+### Slide 8 — Contrafactuais e pergunta central · **Artur** · 7:50–8:30
+
+Na tabela, cada faixa mostra as táticas e os modos, rodada a rodada. Contra a Plataforma fixa em FIFO, o Scalper nunca muda. Contra o sorteio fixo, ele pula etapas e vai direto para as identidades reais. Com o Scalper fixo no flood, a Plataforma para no rate limit e gasta 5.500 reais, em vez de 43 mil. Então, respondendo à pergunta central: as decisões de um agente influenciam o outro pelo que o outro passa a observar. Cada lado muda porque o outro mudou. E a defesa não elimina o ataque: o lucro do Scalper por rodada cai de 70 mil para poucos mil reais, mas o custo e o atrito da defesa sobem.
 
 ### Slide 9 — Modo LLM e guardrails · **Fade** · 8:30–9:10
 

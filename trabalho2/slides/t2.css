@@ -186,4 +186,6 @@
 .reveal ul.checklist { list-style: none !important; margin-left: 0; }
 .reveal ul.checklist li { display: block; list-style: none; }
 .reveal ul.checklist li::marker { content: ""; }
-.reveal .slide-number { right: 96px; bottom: 14px; background: transparent; color: #94a3b8; }
+.reveal .slide-number { right: 20px; bottom: 14px; background: transparent; color: #94a3b8; }
+
+.reveal .progress { height: 5px; }
