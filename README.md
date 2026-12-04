@@ -18,7 +18,7 @@ O grupo estudou uma única interação adversarial nos dois trabalhos: a disputa
 | :--- | :--- | :--- |
 | **O que é** | Modelo estático (jogo 2x2), modelo dinâmico em 3 rodadas, ameaças e riscos, arquitetura planejada | Protótipo multiagente em Python: Scalper × Plataforma em rodadas adaptativas, com agentes híbridos (regras explícitas + Agno/Groq) |
 | **Documento** | [`trabalho1/README.md`](trabalho1/README.md) | [`trabalho2/README.md`](trabalho2/README.md) |
-| **Vídeo** | [YouTube](https://www.youtube.com/watch?v=ChZ1d21_zDU) | _(link após a gravação)_ |
+| **Vídeo** | [YouTube](https://www.youtube.com/watch?v=ChZ1d21_zDU) | [YouTube](https://www.youtube.com/watch?v=e4fkzkbcbrU) (9:21) |
 | **Slides** | [PDF](https://drive.google.com/file/d/1EjfK8Uhjp4YEU_AqnSblfvfQnJEQJuIi/view?usp=sharing) · [Reveal.js (branch `slides`)](https://github.com/rodrigothoma/trabalho-adversarial/tree/slides) | [`trabalho2/slides/`](trabalho2/slides/) (Reveal.js com o *replay* da simulação) |
 | **Enunciado** | [`trabalho1/fontes/enunciado.md`](trabalho1/fontes/enunciado.md) | [`trabalho2/fontes/enunciado.md`](trabalho2/fontes/enunciado.md) |
 

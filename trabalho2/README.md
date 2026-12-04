@@ -12,7 +12,7 @@
 
 > **Pergunta central:** *Como as decisões de um agente influenciam o comportamento do adversário nas rodadas seguintes?*
 
-> 🎥 **Vídeo:** _(link após a gravação)_  
+> 🎥 **Vídeo:** [YouTube](https://www.youtube.com/watch?v=e4fkzkbcbrU) (9:21). Os trechos de cada integrante estão na [seção 8](#8-contribuições-individuais).  
 > 🖥️ **Slides interativos:** [`slides/`](slides/) (Reveal.js, com o *replay* da execução canônica) · [roteiro do vídeo](slides/ROTEIRO.md)  
 > 📊 **Evidências commitadas:** [`resultados/exemplo/`](resultados/exemplo/)
 
@@ -437,10 +437,10 @@ O histórico de commits de cada integrante pode ser conferido com `git log --aut
 
 | Integrante | Responsabilidade | Código | Testes / validação | Seções deste README | Vídeo (slides) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Fade Hassan Husein Kanaan** | Núcleo e integração: contratos entre os módulos, orquestrador das rodadas, agentes Agno + Groq, guardrails, evidências, relatório e CLI com contrafactuais | `flashsale/{contratos,config,orquestrador,llm,guardrails,evidencias,relatorio,fabrica,__main__}.py`, `agentes/stubs.py` | testes de contrato, do orquestrador, dos guardrails e de aceite dos módulos | 2, 3, 4, 6.1, 6.2, 6.3 e 6.5 | Arquitetura, demonstração no terminal e replay da execução, LLM com guardrails (slides 4 a 6) |
-| **Rodrigo Thoma da Silva** | Ambiente: checkout simulado, população de humanos e bots, pipeline dos 4 modos de defesa, observações parciais e métricas de justiça e atrito | `flashsale/ambiente/{populacao,defesas,checkout}.py` | aceite do ambiente (`test_aceite_ambiente.py`); RNG por rodada e tempo de esgotamento corrigidos | 1, 5.1 e 6.4 (Ambiente) | Abertura, escopo e mecânica do ambiente (slides 1 a 3) |
-| **Artur Wahlbrink Kraemer** | Agente Scalper: crenças com EMA, inferência da defesa por sinais, lucro esperado, desistência e sondagem, *tool* `estimar_lucro` e guardrail de saída | `flashsale/agentes/scalper.py` | `test_scalper_inferencia.py`, `test_scalper_regras.py`, `test_tempo_esgotamento_none.py` | 5.2 e 6.4 (Scalper) | Agente Scalper, contrafactuais e pergunta central (slides 7 e 8) |
-| **Gabriel Camargo Ortiz** | Agente Plataforma: escore de ameaça, escalada e redução, utilidade justiça × atrito × custo, *tool* `avaliar_ameaca` e guardrail de saída | `flashsale/agentes/plataforma.py` | `test_aceite_plataforma.py` (incluindo o teste de tráfego legítimo) e a calibração do limiar com 100 seeds | 5.3, 6.4 (Plataforma) e 7 | Agente Plataforma, limitações e encerramento (slides 9 a 11) |
+| **Fade Hassan Husein Kanaan** | Núcleo e integração: contratos entre os módulos, orquestrador das rodadas, agentes Agno + Groq, guardrails, evidências, relatório e CLI com contrafactuais | `flashsale/{contratos,config,orquestrador,llm,guardrails,evidencias,relatorio,fabrica,__main__}.py`, `agentes/stubs.py` | testes de contrato, do orquestrador, dos guardrails e de aceite dos módulos | 2, 3, 4, 6.1, 6.2, 6.3 e 6.5 | Arquitetura, demonstração no terminal e replay da execução, LLM com guardrails (slides 4 a 6) · [1:57](https://www.youtube.com/watch?v=e4fkzkbcbrU&t=117s) |
+| **Rodrigo Thoma da Silva** | Ambiente: checkout simulado, população de humanos e bots, pipeline dos 4 modos de defesa, observações parciais e métricas de justiça e atrito | `flashsale/ambiente/{populacao,defesas,checkout}.py` | aceite do ambiente (`test_aceite_ambiente.py`); RNG por rodada e tempo de esgotamento corrigidos | 1, 5.1 e 6.4 (Ambiente) | Abertura, escopo e mecânica do ambiente (slides 1 a 3) · [0:00](https://www.youtube.com/watch?v=e4fkzkbcbrU&t=0s) |
+| **Artur Wahlbrink Kraemer** | Agente Scalper: crenças com EMA, inferência da defesa por sinais, lucro esperado, desistência e sondagem, *tool* `estimar_lucro` e guardrail de saída | `flashsale/agentes/scalper.py` | `test_scalper_inferencia.py`, `test_scalper_regras.py`, `test_tempo_esgotamento_none.py` | 5.2 e 6.4 (Scalper) | Agente Scalper, contrafactuais e pergunta central (slides 7 e 8) · [5:52](https://www.youtube.com/watch?v=e4fkzkbcbrU&t=352s) |
+| **Gabriel Camargo Ortiz** | Agente Plataforma: escore de ameaça, escalada e redução, utilidade justiça × atrito × custo, *tool* `avaliar_ameaca` e guardrail de saída | `flashsale/agentes/plataforma.py` | `test_aceite_plataforma.py` (incluindo o teste de tráfego legítimo) e a calibração do limiar com 100 seeds | 5.3, 6.4 (Plataforma) e 7 | Agente Plataforma, limitações e encerramento (slides 9 a 11) · [7:35](https://www.youtube.com/watch?v=e4fkzkbcbrU&t=455s) |
 
 ## 9. Declaração de uso de IA generativa
 
